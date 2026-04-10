@@ -1,0 +1,3524 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>沪游圈 · 上海出发旅行地图</title>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #f0f4f8;
+      color: #1e293b;
+      font-family: 'Inter', 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: fadeIn 0.6s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    /* ===== 顶部导航 ===== */
+    #header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 24px;
+      background: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+      flex-shrink: 0;
+      z-index: 10;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-icon {
+      width: 42px;
+      height: 42px;
+      background: linear-gradient(135deg, #3b82f6, #10b981);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+    }
+
+    .logo-text {
+      font-size: 22px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #3b82f6, #10b981);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.5px;
+    }
+
+    .logo-sub {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 1px;
+    }
+
+    /* ===== 筛选栏（按钮式） ===== */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: nowrap;
+    }
+
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .filter-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #64748b;
+      white-space: nowrap;
+    }
+
+    .filter-buttons {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      padding: 6px 14px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      background: #ffffff;
+      color: #475569;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      white-space: nowrap;
+    }
+
+    .filter-btn:hover {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+      transform: translateY(-1px);
+    }
+
+    .filter-btn.active {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      color: #ffffff;
+      font-weight: 600;
+      border-color: transparent;
+      box-shadow: 0 2px 8px rgba(59, 130, 246, 0.35);
+    }
+
+    .filter-divider {
+      width: 1px;
+      height: 24px;
+      background: #e2e8f0;
+      margin: 0 4px;
+    }
+
+    .filter-reset-btn {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #dc2626;
+      padding: 6px 16px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .filter-reset-btn:hover {
+      background: #fee2e2;
+      transform: translateY(-1px);
+    }
+
+    /* ===== 主内容区 ===== */
+    #main {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      padding: 16px;
+      gap: 16px;
+    }
+
+    /* ===== 左侧图例 ===== */
+    #sidebar-left {
+      width: 150px;
+      flex-shrink: 0;
+      background: #ffffff;
+      border-radius: 16px;
+      border: 1px solid #e2e8f0;
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+
+    .legend-section h4 {
+      font-size: 11px;
+      font-weight: 600;
+      color: #94a3b8;
+      letter-spacing: 0.5px;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      color: #475569;
+    }
+
+    .legend-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .dist-rings-legend { display: flex; flex-direction: column; gap: 6px; }
+
+    .dist-ring-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #475569;
+      padding: 6px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: 1px solid transparent;
+    }
+
+    .dist-ring-item:hover {
+      background: #f1f5f9;
+      transform: translateX(4px);
+    }
+
+    .dist-ring-item.active {
+      background: linear-gradient(135deg, #eff6ff, #dbeafe);
+      border-color: #3b82f6;
+      box-shadow: 0 2px 8px rgba(59, 130, 246, 0.2);
+    }
+
+    .dist-ring-item.active .dist-ring-text {
+      color: #1d4ed8;
+      font-weight: 600;
+    }
+
+    .dist-ring-line {
+      width: 24px;
+      height: 0;
+      border-top: 3px solid;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    .dist-ring-text {
+      flex: 1;
+    }
+
+    .dist-ring-badge {
+      font-size: 10px;
+      padding: 2px 6px;
+      background: #e2e8f0;
+      border-radius: 10px;
+      color: #64748b;
+      min-width: 20px;
+      text-align: center;
+    }
+
+    .dist-ring-item.active .dist-ring-badge {
+      background: #3b82f6;
+      color: #ffffff;
+    }
+
+    /* ===== 地图容器 ===== */
+    #map-wrapper {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 30% 40%, rgba(59, 130, 246, 0.04) 0%, transparent 50%),
+        radial-gradient(ellipse at 70% 60%, rgba(16, 185, 129, 0.04) 0%, transparent 50%),
+        #ffffff;
+      border-radius: 16px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+
+    #map-chart {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* 地图上方的信息条 */
+    .map-info-bar {
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(8px);
+      border: 1px solid #e2e8f0;
+      border-radius: 24px;
+      padding: 8px 20px;
+      font-size: 12px;
+      color: #64748b;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+
+    /* ===== 右侧详情面板 ===== */
+    #sidebar-right {
+      width: 300px;
+      flex-shrink: 0;
+      background: #ffffff;
+      border-radius: 16px;
+      border: 1px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+
+    .panel-header {
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 14px;
+      font-weight: 600;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .panel-header-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.6; transform: scale(0.9); }
+    }
+
+    /* 默认占位 */
+    .panel-placeholder {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      color: #94a3b8;
+      font-size: 14px;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .placeholder-icon {
+      font-size: 48px;
+      opacity: 0.5;
+    }
+
+    /* 城市详情内容 */
+    .panel-content {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      display: none;
+    }
+
+    .panel-content.active { display: block; }
+
+    .city-name-big {
+      font-size: 28px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 4px;
+      letter-spacing: -0.5px;
+    }
+
+    .city-province {
+      font-size: 13px;
+      color: #64748b;
+      margin-bottom: 20px;
+    }
+
+    .info-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .info-card-title {
+      font-size: 10px;
+      font-weight: 600;
+      color: #94a3b8;
+      letter-spacing: 0.5px;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+    }
+
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 13px;
+    }
+
+    .info-row:last-child { border-bottom: none; }
+
+    .info-key { color: #64748b; }
+    .info-val { color: #1e293b; font-weight: 500; }
+    .info-val.price { color: #10b981; font-size: 18px; font-weight: 700; }
+    .info-val.time { color: #3b82f6; }
+
+    .heat-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .heat-superhot { background: #fef2f2; color: #dc2626; }
+    .heat-hot      { background: #fffbeb; color: #d97706; }
+    .heat-warm     { background: #fefce8; color: #ca8a04; }
+    .heat-cool     { background: #f0fdf4; color: #16a34a; }
+
+    /* 标签 */
+    .tags-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .tag-item {
+      padding: 4px 12px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 20px;
+      font-size: 12px;
+      color: #2563eb;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      user-select: none;
+    }
+    .tag-item:hover {
+      background: #dbeafe;
+      border-color: #93c5fd;
+      transform: translateY(-1px);
+      box-shadow: 0 2px 6px rgba(59,130,246,0.15);
+    }
+    .tag-item.active {
+      background: #2563eb;
+      color: #fff;
+      border-color: #2563eb;
+      box-shadow: 0 2px 8px rgba(37,99,235,0.3);
+    }
+
+    /* 标签简介区 */
+    .tag-desc-box {
+      margin-top: 12px;
+      padding: 12px 14px;
+      background: linear-gradient(135deg, #f0f9ff, #ecfdf5);
+      border: 1px solid #bae6fd;
+      border-radius: 10px;
+      font-size: 13px;
+      color: #334155;
+      line-height: 1.7;
+      display: none;
+      animation: tagDescFadeIn 0.25s ease;
+    }
+    .tag-desc-box.show { display: block; }
+    .tag-desc-box .tag-desc-label {
+      font-weight: 600;
+      color: #0369a1;
+      margin-bottom: 2px;
+    }
+    @keyframes tagDescFadeIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .btn-book {
+      width: 100%;
+      background: linear-gradient(135deg, #3b82f6, #10b981);
+      color: #ffffff;
+      border: none;
+      padding: 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 10px;
+      transition: all 0.2s ease;
+      text-decoration: none;
+      display: block;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+    }
+
+    .btn-book:hover { 
+      opacity: 0.9; 
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4);
+    }
+
+    /* ===== 详情页新样式 ===== */
+    
+    /* 头部区域 */
+    .detail-header {
+      margin-bottom: 16px;
+    }
+    
+    .city-brief {
+      font-size: 13px;
+      color: #64748b;
+      font-style: italic;
+      margin-top: 6px;
+      padding-left: 2px;
+    }
+
+    /* 评分卡片 */
+    .score-card {
+      display: flex;
+      align-items: center;
+      background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    
+    .score-item {
+      flex: 1;
+      text-align: center;
+    }
+    
+    .score-divider {
+      width: 1px;
+      height: 50px;
+      background: #e2e8f0;
+      margin: 0 16px;
+    }
+    
+    .score-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: #f59e0b;
+      line-height: 1;
+    }
+    
+    .score-label {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    
+    .score-stars {
+      font-size: 12px;
+      margin-top: 4px;
+    }
+    
+    .score-bar {
+      width: 80%;
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 3px;
+      margin: 6px auto 0;
+      overflow: hidden;
+    }
+    
+    .score-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #10b981, #34d399);
+      border-radius: 3px;
+      transition: width 0.5s ease;
+    }
+
+    /* 交通信息网格 */
+    .transport-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    
+    .transport-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      background: #ffffff;
+      border-radius: 8px;
+      border: 1px solid #f1f5f9;
+    }
+    
+    .transport-icon {
+      font-size: 20px;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f1f5f9;
+      border-radius: 8px;
+    }
+    
+    .transport-info {
+      flex: 1;
+    }
+    
+    .transport-value {
+      font-size: 15px;
+      font-weight: 600;
+      color: #1e293b;
+    }
+    
+    .transport-value.price { color: #10b981; }
+    .transport-value.time { color: #3b82f6; }
+    
+    .transport-label {
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    /* 季节标签 */
+    .season-tags {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    
+    .season-tag {
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 500;
+      background: #f1f5f9;
+      color: #64748b;
+    }
+    
+    .season-tag.best {
+      background: #dcfce7;
+      color: #16a34a;
+    }
+    
+    .season-tag.good {
+      background: #dbeafe;
+      color: #2563eb;
+    }
+    
+    .season-desc {
+      font-size: 12px;
+      color: #64748b;
+      line-height: 1.6;
+      padding: 8px 12px;
+      background: #f8fafc;
+      border-radius: 8px;
+    }
+
+    /* 景点列表 */
+    .spots-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    
+    .spot-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      background: #ffffff;
+      border-radius: 8px;
+      border: 1px solid #f1f5f9;
+      font-size: 13px;
+    }
+    
+    .spot-icon {
+      font-size: 16px;
+    }
+    
+    .spot-name {
+      color: #1e293b;
+      font-weight: 500;
+    }
+
+    /* 美食标签 */
+    .food-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    
+    .food-tag {
+      padding: 6px 12px;
+      background: linear-gradient(135deg, #fef3c7, #fde68a);
+      border-radius: 20px;
+      font-size: 12px;
+      color: #92400e;
+      font-weight: 500;
+    }
+
+    /* 行程标签页 */
+    .itinerary-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    
+    .itinerary-tab {
+      flex: 1;
+      padding: 8px 12px;
+      border: 1px solid #e2e8f0;
+      background: #ffffff;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #64748b;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    
+    .itinerary-tab:hover {
+      border-color: #3b82f6;
+      color: #3b82f6;
+    }
+    
+    .itinerary-tab.active {
+      background: #3b82f6;
+      color: #ffffff;
+      border-color: #3b82f6;
+    }
+    
+    .itinerary-content {
+      font-size: 12px;
+      color: #475569;
+      line-height: 1.8;
+      padding: 12px;
+      background: #f8fafc;
+      border-radius: 8px;
+      min-height: 60px;
+    }
+    
+    .itinerary-day {
+      margin-bottom: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed #e2e8f0;
+    }
+    
+    .itinerary-day:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+    
+    .itinerary-time {
+      font-weight: 600;
+      color: #3b82f6;
+    }
+
+    /* 贴士内容 */
+    .tips-content {
+      font-size: 12px;
+      color: #475569;
+      line-height: 1.8;
+      padding: 12px;
+      background: linear-gradient(135deg, #fefce8, #fef9c3);
+      border-radius: 8px;
+      border-left: 3px solid #eab308;
+    }
+
+    /* 操作按钮组 */
+    .action-buttons {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    
+    .action-buttons .btn-book {
+      flex: 2;
+      margin-top: 0;
+    }
+    
+    .btn-share {
+      flex: 1;
+      background: #f1f5f9;
+      color: #475569;
+      border: 1px solid #e2e8f0;
+      padding: 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    
+    .btn-share:hover {
+      background: #e2e8f0;
+      transform: translateY(-2px);
+    }
+
+    /* ===== Scrollbar ===== */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* ===== 统计条 ===== */
+    .stat-bar {
+      display: flex;
+      gap: 16px;
+      padding: 14px 20px;
+      border-top: 1px solid #f1f5f9;
+      background: #f8fafc;
+      flex-wrap: wrap;
+    }
+
+    .stat-item { text-align: center; flex: 1; min-width: 60px; }
+    .stat-val { font-size: 16px; font-weight: 700; color: #3b82f6; }
+    .stat-key { font-size: 11px; color: #94a3b8; margin-top: 4px; font-weight: 500; }
+
+    /* ===== 快捷键提示 ===== */
+    .shortcuts-hint {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(8px);
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 11px;
+      color: #64748b;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      z-index: 100;
+      max-width: 280px;
+      line-height: 1.6;
+    }
+
+    .shortcuts-hint kbd {
+      display: inline-block;
+      padding: 2px 6px;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 10px;
+      margin: 0 2px;
+    }
+
+    body.dark-mode .shortcuts-hint {
+      background: rgba(30, 41, 59, 0.95);
+      border-color: #334155;
+      color: #94a3b8;
+    }
+
+    body.dark-mode .shortcuts-hint kbd {
+      background: #334155;
+      border-color: #475569;
+      color: #e2e8f0;
+    }
+
+    /* ===== 同心圆悬停提示 ===== */
+    .circle-tooltip {
+      position: fixed;
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(12px);
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 18px;
+      min-width: 220px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12);
+      z-index: 900;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    .circle-tooltip.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .tooltip-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .tooltip-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      font-size: 13px;
+    }
+
+    .tooltip-label { color: #64748b; }
+    .tooltip-value { color: #1e293b; font-weight: 600; }
+
+    .tooltip-cities {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #f1f5f9;
+      font-size: 12px;
+    }
+
+    .tooltip-cities-label { color: #94a3b8; margin-bottom: 6px; font-weight: 500; }
+    .tooltip-cities-list { color: #3b82f6; font-weight: 500; line-height: 1.6; }
+
+    /* ===== 城市节点悬停效果增强 ===== */
+    .city-hover-tip {
+      position: fixed;
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(8px);
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 12px 16px;
+      z-index: 800;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s;
+      font-size: 13px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+
+    .city-hover-tip.visible { opacity: 1; }
+
+    /* ===== 加载状态指示器 ===== */
+    .map-loading {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      z-index: 100;
+    }
+
+    .map-loading.hidden { display: none; }
+
+    .loading-spinner {
+      width: 48px;
+      height: 48px;
+      border: 3px solid #e2e8f0;
+      border-top-color: #3b82f6;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loading-text {
+      font-size: 14px;
+      color: #64748b;
+      font-weight: 500;
+    }
+
+    /* ===== 筛选激活徽章 ===== */
+    .filter-btn .active-dot {
+      display: none;
+      width: 6px;
+      height: 6px;
+      background: #ffffff;
+      border-radius: 50%;
+      margin-left: 6px;
+    }
+
+    .filter-btn.active .active-dot { display: inline-block; }
+
+    /* ===== 搜索框样式 ===== */
+    .search-group {
+      position: relative;
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-box input {
+      width: 200px;
+      padding: 8px 12px 8px 36px;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      font-size: 13px;
+      background: #ffffff;
+      color: #1e293b;
+      transition: all 0.2s ease;
+    }
+
+    .search-box input:focus {
+      outline: none;
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+      width: 240px;
+    }
+
+    .search-box input::placeholder {
+      color: #94a3b8;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      color: #94a3b8;
+      pointer-events: none;
+    }
+
+    .search-suggestions {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      margin-top: 8px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12);
+      max-height: 300px;
+      overflow-y: auto;
+      z-index: 100;
+      display: none;
+    }
+
+    .search-suggestions.show {
+      display: block;
+    }
+
+    .suggestion-item {
+      padding: 10px 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #f1f5f9;
+      transition: background 0.15s ease;
+    }
+
+    .suggestion-item:last-child {
+      border-bottom: none;
+    }
+
+    .suggestion-item:hover {
+      background: #f8fafc;
+    }
+
+    .suggestion-item:first-child {
+      border-radius: 12px 12px 0 0;
+    }
+
+    .suggestion-item:last-child {
+      border-radius: 0 0 12px 12px;
+    }
+
+    .suggestion-name {
+      font-weight: 500;
+      color: #1e293b;
+    }
+
+    .suggestion-meta {
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    /* ===== 主题切换按钮 ===== */
+    .theme-toggle {
+      width: 36px;
+      height: 36px;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      background: #ffffff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+      font-size: 16px;
+    }
+
+    .theme-toggle:hover {
+      background: #f1f5f9;
+      transform: translateY(-1px);
+    }
+
+    /* ===== 深色模式 ===== */
+    body.dark-mode {
+      background: #0f172a;
+      color: #e2e8f0;
+    }
+
+    body.dark-mode #header {
+      background: #1e293b;
+      border-bottom-color: #334155;
+    }
+
+    body.dark-mode .logo-text {
+      background: linear-gradient(135deg, #60a5fa, #34d399);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    body.dark-mode .filter-btn {
+      background: #1e293b;
+      border-color: #334155;
+      color: #94a3b8;
+    }
+
+    body.dark-mode .filter-btn:hover {
+      background: #334155;
+      border-color: #475569;
+    }
+
+    body.dark-mode .filter-btn.active {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      color: #ffffff;
+    }
+
+    body.dark-mode .filter-label {
+      color: #64748b;
+    }
+
+    body.dark-mode .filter-divider {
+      background: #334155;
+    }
+
+    body.dark-mode .filter-reset-btn {
+      background: rgba(220, 38, 38, 0.1);
+      border-color: rgba(220, 38, 38, 0.3);
+      color: #f87171;
+    }
+
+    body.dark-mode .search-box input {
+      background: #1e293b;
+      border-color: #334155;
+      color: #e2e8f0;
+    }
+
+    body.dark-mode .search-box input::placeholder {
+      color: #64748b;
+    }
+
+    body.dark-mode .search-suggestions {
+      background: #1e293b;
+      border-color: #334155;
+    }
+
+    body.dark-mode .suggestion-item {
+      border-bottom-color: #334155;
+    }
+
+    body.dark-mode .suggestion-item:hover {
+      background: #334155;
+    }
+
+    body.dark-mode .suggestion-name {
+      color: #e2e8f0;
+    }
+
+    body.dark-mode .theme-toggle {
+      background: #1e293b;
+      border-color: #334155;
+    }
+
+    body.dark-mode #sidebar-left,
+    body.dark-mode #sidebar-right {
+      background: #1e293b;
+      border-color: #334155;
+    }
+
+    body.dark-mode .legend-section h4 {
+      color: #64748b;
+    }
+
+    body.dark-mode .legend-item {
+      color: #94a3b8;
+    }
+
+    body.dark-mode .dist-ring-item {
+      color: #94a3b8;
+    }
+
+    body.dark-mode .dist-ring-item:hover {
+      background: #334155;
+    }
+
+    body.dark-mode .dist-ring-item.active {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(59, 130, 246, 0.1));
+      border-color: #60a5fa;
+    }
+
+    body.dark-mode .dist-ring-item.active .dist-ring-text {
+      color: #60a5fa;
+    }
+
+    body.dark-mode .dist-ring-badge {
+      background: #334155;
+      color: #94a3b8;
+    }
+
+    body.dark-mode .dist-ring-item.active .dist-ring-badge {
+      background: #3b82f6;
+      color: #ffffff;
+    }
+
+    body.dark-mode #map-wrapper {
+      background:
+        radial-gradient(ellipse at 30% 40%, rgba(59, 130, 246, 0.08) 0%, transparent 50%),
+        radial-gradient(ellipse at 70% 60%, rgba(16, 185, 129, 0.08) 0%, transparent 50%),
+        #1e293b;
+      border-color: #334155;
+    }
+
+    body.dark-mode .map-info-bar {
+      background: rgba(30, 41, 59, 0.95);
+      border-color: #334155;
+      color: #64748b;
+    }
+
+    body.dark-mode .panel-header {
+      color: #e2e8f0;
+      border-bottom-color: #334155;
+    }
+
+    body.dark-mode .panel-placeholder {
+      color: #64748b;
+    }
+
+    body.dark-mode .city-name-big {
+      color: #f1f5f9;
+    }
+
+    body.dark-mode .city-province {
+      color: #64748b;
+    }
+
+    body.dark-mode .info-card {
+      background: #334155;
+      border-color: #475569;
+    }
+
+    body.dark-mode .info-card-title {
+      color: #64748b;
+    }
+
+    body.dark-mode .info-key {
+      color: #94a3b8;
+    }
+
+    body.dark-mode .info-val {
+      color: #e2e8f0;
+    }
+
+    body.dark-mode .tag-item {
+      background: rgba(59, 130, 246, 0.15);
+      border-color: rgba(59, 130, 246, 0.3);
+      color: #60a5fa;
+    }
+
+    body.dark-mode .tag-item:hover {
+      background: rgba(59, 130, 246, 0.25);
+    }
+
+    body.dark-mode .tag-desc-box {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.1), rgba(16, 185, 129, 0.1));
+      border-color: rgba(14, 165, 233, 0.3);
+    }
+
+    body.dark-mode .tag-desc-box .tag-desc-label {
+      color: #38bdf8;
+    }
+
+    body.dark-mode .tag-desc-box {
+      color: #cbd5e1;
+    }
+
+    body.dark-mode .stat-bar {
+      background: #0f172a;
+      border-top-color: #334155;
+    }
+
+    body.dark-mode .stat-key {
+      color: #64748b;
+    }
+
+    body.dark-mode .circle-tooltip {
+      background: rgba(30, 41, 59, 0.98);
+      border-color: #334155;
+    }
+
+    body.dark-mode .tooltip-title {
+      color: #f1f5f9;
+      border-bottom-color: #334155;
+    }
+
+    body.dark-mode .tooltip-label {
+      color: #94a3b8;
+    }
+
+    body.dark-mode .tooltip-value {
+      color: #e2e8f0;
+    }
+
+    body.dark-mode .tooltip-cities-label {
+      color: #64748b;
+    }
+
+    body.dark-mode ::-webkit-scrollbar-thumb {
+      background: #475569;
+    }
+
+    body.dark-mode ::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+
+    /* ===== 移动端适配 ===== */
+    @media (max-width: 1024px) {
+      /* 筛选栏改为可横向滚动 */
+      .filter-bar {
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        padding-bottom: 8px;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .filter-buttons {
+        flex-wrap: nowrap;
+      }
+
+      .filter-btn {
+        flex-shrink: 0;
+      }
+
+      /* 隐藏左侧图例 */
+      #sidebar-left {
+        display: none;
+      }
+
+      /* 右侧面板缩小 */
+      #sidebar-right {
+        width: 260px;
+      }
+    }
+
+    @media (max-width: 768px) {
+      body {
+        height: auto;
+        overflow: auto;
+      }
+
+      #header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 12px 16px;
+      }
+
+      .logo-text {
+        font-size: 18px;
+      }
+
+      .filter-bar {
+        width: 100%;
+        padding: 8px 0;
+      }
+
+      #main {
+        flex-direction: column;
+        padding: 12px;
+        gap: 12px;
+        overflow: visible;
+        height: auto;
+      }
+
+      #map-wrapper {
+        height: 60vh;
+        min-height: 400px;
+      }
+
+      #sidebar-right {
+        width: 100%;
+        max-height: 400px;
+      }
+
+      .map-info-bar {
+        font-size: 10px;
+        padding: 6px 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ===== 顶部导航 ===== -->
+<div id="header">
+  <div class="logo">
+    <div class="logo-icon">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/>
+      <line x1="9" y1="3" x2="9" y2="18"/>
+      <line x1="15" y1="6" x2="15" y2="21"/>
+    </svg>
+  </div>
+    <div>
+      <div class="logo-text">沪游圈</div>
+      <div class="logo-sub">从上海出发，探索周边</div>
+    </div>
+  </div>
+
+    <!-- 按钮式筛选栏 -->
+  <div class="filter-bar">
+    <!-- 搜索框 -->
+    <div class="filter-group search-group">
+      <div class="search-box">
+        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.35-4.35"></path>
+        </svg>
+        <input type="text" id="city-search" placeholder="搜索城市、标签..." autocomplete="off">
+        <div class="search-suggestions" id="search-suggestions"></div>
+      </div>
+    </div>
+
+    <!-- 热度筛选 -->
+    <div class="filter-group">
+      <span class="filter-label">热度</span>
+      <div class="filter-buttons" id="heat-filters">
+        <button class="filter-btn active" data-val="">全部<span class="active-dot"></span></button>
+        <button class="filter-btn" data-val="superhot">🔥 超热门<span class="active-dot"></span></button>
+        <button class="filter-btn" data-val="hot">⭐ 热门<span class="active-dot"></span></button>
+        <button class="filter-btn" data-val="warm">🌿 小众<span class="active-dot"></span></button>
+        <button class="filter-btn" data-val="cool">❄️ 冷门<span class="active-dot"></span></button>
+      </div>
+    </div>
+    <div class="filter-divider"></div>
+    <!-- 主题切换 -->
+    <div class="filter-group">
+      <button class="theme-toggle" id="theme-toggle" title="切换深色模式">
+        <span class="theme-icon">🌙</span>
+      </button>
+    </div>
+    <button class="filter-reset-btn" type="button" onclick="resetFilter()">重置</button>
+  </div>
+</div>
+
+<!-- ===== 主内容 ===== -->
+<div id="main">
+
+  <!-- 左侧图例 -->
+  <div id="sidebar-left">
+    <div class="legend-section">
+      <h4>城市热度</h4>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:#dc2626;"></div>
+        超热门
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:#d97706;"></div>
+        热门
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:#ca8a04;"></div>
+        小众
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:#16a34a;"></div>
+        冷门
+      </div>
+    </div>
+
+    <div class="legend-section">
+      <h4>距离圈 <span style="font-weight:normal;color:#94a3b8;">(点击筛选)</span></h4>
+      <div class="dist-rings-legend">
+        <div class="dist-ring-item" data-dist="100" onclick="filterByRing(100)">
+          <div class="dist-ring-line" style="border-color:#ef4444;"></div>
+          <span class="dist-ring-text">100 km</span>
+          <span class="dist-ring-badge" id="ring-badge-100"></span>
+        </div>
+        <div class="dist-ring-item" data-dist="300" onclick="filterByRing(300)">
+          <div class="dist-ring-line" style="border-color:#f97316;"></div>
+          <span class="dist-ring-text">300 km</span>
+          <span class="dist-ring-badge" id="ring-badge-300"></span>
+        </div>
+        <div class="dist-ring-item" data-dist="500" onclick="filterByRing(500)">
+          <div class="dist-ring-line" style="border-color:#eab308;"></div>
+          <span class="dist-ring-text">500 km</span>
+          <span class="dist-ring-badge" id="ring-badge-500"></span>
+        </div>
+        <div class="dist-ring-item" data-dist="800" onclick="filterByRing(800)">
+          <div class="dist-ring-line" style="border-color:#22c55e;"></div>
+          <span class="dist-ring-text">800 km</span>
+          <span class="dist-ring-badge" id="ring-badge-800"></span>
+        </div>
+        <div class="dist-ring-item" data-dist="1200" onclick="filterByRing(1200)">
+          <div class="dist-ring-line" style="border-color:#3b82f6;"></div>
+          <span class="dist-ring-text">1200 km</span>
+          <span class="dist-ring-badge" id="ring-badge-1200"></span>
+        </div>
+        <div class="dist-ring-item" data-dist="2000" onclick="filterByRing(2000)">
+          <div class="dist-ring-line" style="border-color:#8b5cf6;"></div>
+          <span class="dist-ring-text">1500+ km</span>
+          <span class="dist-ring-badge" id="ring-badge-2000"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="legend-section">
+      <h4>使用说明</h4>
+      <div style="font-size:11px;color:#94a3b8;line-height:1.7;">
+        圆圈以上海为中心，代表从上海出发的直线距离范围。
+        <br><br>
+        点击城市查看详情，或使用筛选器查找目标城市。
+      </div>
+    </div>
+  </div>
+
+  <!-- 地图区域 -->
+  <div id="map-wrapper">
+    <div id="map-chart"></div>
+    <div class="map-loading" id="map-loading">
+      <div class="loading-spinner"></div>
+      <div class="loading-text">正在加载地图数据...</div>
+    </div>
+    <div class="map-info-bar">📍 以上海为中心 · 点击城市查看详情 · 悬停同心圆查看距离</div>
+  </div>
+
+  <!-- 右侧详情面板 -->
+  <div id="sidebar-right">
+    <div class="panel-header">
+      <div class="panel-header-dot"></div>
+      城市详情
+    </div>
+
+    <!-- 占位提示 -->
+    <div class="panel-placeholder" id="panel-placeholder">
+      <div class="placeholder-icon">🏙</div>
+      <div>点击地图上的<br>城市节点查看详情</div>
+    </div>
+
+    <!-- 城市详情内容 -->
+    <div class="panel-content" id="panel-content">
+      <!-- 头部信息区 -->
+      <div class="detail-header">
+        <div class="city-name-big" id="detail-name">苏州</div>
+        <div class="city-province" id="detail-province">江苏省 · 华东地区</div>
+        <div class="city-brief" id="detail-brief">一座充满诗意的江南水乡城市</div>
+      </div>
+
+      <!-- 评分卡片 -->
+      <div class="score-card">
+        <div class="score-item">
+          <div class="score-value" id="detail-score-value">4.8</div>
+          <div class="score-label">推荐指数</div>
+          <div class="score-stars" id="detail-stars">⭐⭐⭐⭐⭐</div>
+        </div>
+        <div class="score-divider"></div>
+        <div class="score-item">
+          <div class="score-value" id="detail-cost-performance">85</div>
+          <div class="score-label">性价比</div>
+          <div class="score-bar">
+            <div class="score-bar-fill" id="detail-cost-bar" style="width: 85%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 交通信息 -->
+      <div class="info-card">
+        <div class="info-card-title">🚄 交通信息</div>
+        <div class="transport-grid">
+          <div class="transport-item">
+            <div class="transport-icon">📍</div>
+            <div class="transport-info">
+              <div class="transport-value" id="detail-dist">—</div>
+              <div class="transport-label">直线距离</div>
+            </div>
+          </div>
+          <div class="transport-item">
+            <div class="transport-icon">⏱️</div>
+            <div class="transport-info">
+              <div class="transport-value time" id="detail-time">—</div>
+              <div class="transport-label">高铁用时</div>
+            </div>
+          </div>
+          <div class="transport-item">
+            <div class="transport-icon">💰</div>
+            <div class="transport-info">
+              <div class="transport-value price" id="detail-price">—</div>
+              <div class="transport-label">二等座</div>
+            </div>
+          </div>
+          <div class="transport-item">
+            <div class="transport-icon">🎫</div>
+            <div class="transport-info">
+              <div class="transport-value" id="detail-price-high">—</div>
+              <div class="transport-label">一等座</div>
+            </div>
+          </div>
+        </div>
+        <div class="info-row" style="margin-top: 12px; padding-top: 12px; border-top: 1px dashed #e2e8f0;">
+          <span class="info-key">热度等级</span>
+          <span id="detail-heat">—</span>
+        </div>
+      </div>
+
+      <!-- 最佳旅行时间 -->
+      <div class="info-card">
+        <div class="info-card-title">🗓️ 最佳旅行时间</div>
+        <div class="season-tags" id="detail-seasons">
+          <span class="season-tag best">春季</span>
+          <span class="season-tag good">秋季</span>
+          <span class="season-tag">夏季</span>
+          <span class="season-tag">冬季</span>
+        </div>
+        <div class="season-desc" id="detail-season-desc">
+          春秋两季气候宜人，是游览的最佳时节
+        </div>
+      </div>
+
+      <!-- 必游景点 -->
+      <div class="info-card">
+        <div class="info-card-title">🏛️ 必游景点</div>
+        <div class="spots-list" id="detail-spots">
+          <div class="spot-item">
+            <span class="spot-icon">📸</span>
+            <span class="spot-name">景点加载中...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 美食推荐 -->
+      <div class="info-card">
+        <div class="info-card-title">🍜 美食推荐</div>
+        <div class="food-list" id="detail-foods">
+          <span class="food-tag">美食加载中...</span>
+        </div>
+      </div>
+
+      <!-- 特色标签 -->
+      <div class="info-card">
+        <div class="info-card-title">🎯 城市标签</div>
+        <div class="tags-container" id="detail-tags">
+          <span class="tag-item">暂无标签</span>
+        </div>
+        <div class="tag-desc-box" id="tag-desc-box">
+          <div class="tag-desc-label" id="tag-desc-label"></div>
+          <div id="tag-desc-text"></div>
+        </div>
+      </div>
+
+      <!-- 行程建议 -->
+      <div class="info-card">
+        <div class="info-card-title">📋 行程建议</div>
+        <div class="itinerary-tabs">
+          <button class="itinerary-tab active" data-days="1">1日游</button>
+          <button class="itinerary-tab" data-days="2">2日游</button>
+          <button class="itinerary-tab" data-days="3">3日游</button>
+        </div>
+        <div class="itinerary-content" id="detail-itinerary">
+          选择行程天数查看建议
+        </div>
+      </div>
+
+      <!-- 出行建议 -->
+      <div class="info-card">
+        <div class="info-card-title">💡 出行贴士</div>
+        <div class="tips-content" id="detail-tips">
+          数据加载中，敬请期待更多详情……
+        </div>
+      </div>
+
+      <!-- 操作按钮 -->
+      <div class="action-buttons">
+        <a class="btn-book" id="btn-book" href="https://www.12306.cn/index/" target="_blank" rel="noopener">
+          🎫 12306购票
+        </a>
+        <button class="btn-share" id="btn-share" onclick="shareCity()">
+          📤 分享
+        </button>
+      </div>
+    </div>
+
+    <div class="stat-bar">
+      <div class="stat-item">
+        <div class="stat-val" id="stat-visible">0</div>
+        <div class="stat-key">可见城市</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-val" id="stat-min-price">—</div>
+        <div class="stat-key">最低票价</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-val" id="stat-min-time">—</div>
+        <div class="stat-key">最短用时</div>
+      </div>
+      <div class="stat-item" style="flex: 2;">
+        <div class="stat-val" style="font-size:10px;color:#94a3b8;">数据来源：网络整理 · 票价以实际为准</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 同心圆悬停提示 -->
+<div class="circle-tooltip" id="circle-tooltip">
+  <div class="tooltip-title"></div>
+  <div class="tooltip-row">
+    <span class="tooltip-label">高铁时长</span>
+    <span class="tooltip-value" id="tooltip-train">—</span>
+  </div>
+  <div class="tooltip-row">
+    <span class="tooltip-label">票价参考</span>
+    <span class="tooltip-value" id="tooltip-price">—</span>
+  </div>
+  <div class="tooltip-cities">
+    <div class="tooltip-cities-label">本圈城市：</div>
+    <div class="tooltip-cities-list" id="tooltip-cities-list"></div>
+  </div>
+</div>
+
+<!-- 快捷键提示 -->
+<div class="shortcuts-hint" id="shortcuts-hint">
+  <strong>快捷键</strong><br>
+  <kbd>/</kbd> 搜索 <kbd>Esc</kbd> 关闭 <kbd>R</kbd> 重置 <kbd>T</kbd> 切换主题
+</div>
+
+<!-- 引入城市数据 -->
+<script src="cities_data.js"></script>
+
+<script>
+// =============================================
+// 省份颜色配置
+// =============================================
+function getProvinceColor(name) {
+  // 规范化省份名称：去掉后缀如“省”、“市”、“自治区”、“壮族自治区”、“回族自治区”等
+  const normalized = name.replace(/(省|市|自治区|壮族自治区|回族自治区|维吾尔自治区)$/, '');
+  
+  const colors = {
+    // 东北-蓝
+    '黑龙江': '#a8d4f0', '吉林': '#b5dcf5', '辽宁': '#c2e4fa',
+    // 华北-蓝灰
+    '北京': '#d4e5f7', '天津': '#dce9f9', '河北': '#e4eefb', '山西': '#ecf2fd', '内蒙古': '#f0f5fe',
+    // 华东-绿
+    '上海': '#c8e6c9', '江苏': '#d4edda', '浙江': '#e0f2e4', '安徽': '#ecf7ed', '福建': '#f5fbf6', '江西': '#e8f5e9', '山东': '#d0f0c0',
+    // 华中-黄
+    '河南': '#fff9c4', '湖北': '#fffde7', '湖南': '#fff9c4',
+    // 华南-橙
+    '广东': '#ffe0b2', '广西': '#fff3e0', '海南': '#ffcc80',
+    // 西南-紫
+    '重庆': '#e1bee7', '四川': '#ce93d8', '贵州': '#e6b0d5', '云南': '#f3c2e5', '西藏': '#f8bbd9',
+    // 西北-棕
+    '陕西': '#d7ccc8', '甘肃': '#e0d5cf', '青海': '#e8dcd6', '宁夏': '#f0e6e2', '新疆': '#f5edea',
+    // 港澳台
+    '香港': '#b0bec5', '澳门': '#b0bec5', '台湾': '#cfd8dc'
+  };
+  // 先尝试原始名称，再尝试规范化名称
+  return colors[name] || colors[normalized] || '#f5f8fa';
+}
+
+// 生成省份着色区域配置
+function getProvinceRegions() {
+  if (!chinaGeoJson || !chinaGeoJson.features) {
+    console.log('地图数据未加载，无法生成省份着色区域');
+    return [];
+  }
+  const regions = chinaGeoJson.features.map(f => ({
+    name: f.properties.name,
+    itemStyle: {
+      areaColor: getProvinceColor(f.properties.name),
+      borderColor: '#ffffff',
+      borderWidth: 1
+    }
+  }));
+  console.log('生成省份着色区域，数量:', regions.length);
+  return regions;
+}
+
+// =============================================
+// 标签简介数据（点击标签时展示）
+// =============================================
+const TAG_DESC = {
+  // === 通用标签 ===
+  "都市": "上海作为国际化大都市，外滩万国建筑、陆家嘴天际线、南京路霓虹灯，购物与美食的天堂。",
+  "美食": "汇聚江南各地风味，从本帮浓油赤酱到街边生煎锅贴，从小笼包到米其林星级，满足每一个味蕾。",
+  "购物": "从南京路步行街到淮海路时尚商圈，从外滩奢侈品到七浦路批发淘货，购物体验应有尽有。",
+  "园林": "苏州园林甲天下，拙政园、留园、网师园移步换景，亭台楼阁间尽享江南雅韵，世界文化遗产瑰宝。",
+  "水乡": "小桥流水人家，乌篷船穿行白墙黛瓦间。周庄、同里、西塘……每一座都是活着的千年水墨画。",
+  "海鲜": "东海之滨海鲜丰饶，从舟山渔场到象山港，梭子蟹、带鱼、生蚝新鲜直达，大快朵颐的味觉盛宴。",
+  "早茶": "泰州早茶文化独步天下，烫干丝、蟹黄汤包、鱼汤面一绝。广州早茶虾饺皇、流沙包、凤爪也享誉世界。",
+  "淮扬菜": "中国四大菜系之一，刀工精细、口味清鲜平和。狮子头、大煮干丝、软兜长鱼，文火慢炖出扬州味道。",
+  "徽派建筑": "白墙黛瓦马头墙，天井院落四水归堂。西递、宏村、婺源……徽州古村落如水墨画卷，世界文化遗产。",
+  "海岛": "舟山群岛、珠海百岛、南澳岛……星罗棋布的岛屿如散落海上的翡翠。枸杞岛蓝海、东极岛日出，海岛控的天堂。",
+
+  // === 100km圈 ===
+  "周庄": "\"中国第一水乡\"，双桥入画、沈厅深院，陈逸飞笔下的故乡。夜游古镇灯火阑珊，恍入时光隧道。",
+  "阳澄湖": "秋日大闸蟹的终极归宿，膏黄肥美、鲜香四溢。湖畔莲花岛风光旖旎，品蟹赏景两不误。",
+  "南湖": "嘉兴南湖，一艘红船载着开天辟地的大事。烟雨楼前碧波荡漾，江南名湖独一份的红色记忆。",
+  "粽子": "嘉兴粽子名扬天下，肉粽肥而不腻、蛋黄粽沙软流油。百年老字号匠心手作，舌尖上的非遗美味。",
+  "沙溪古镇": "距今1300年的原生态古镇，沿河临水、古桥老宅保存完好，商业化气息淡，适合静心慢游。",
+  "虞山": "常熟虞山，吴文化第一山。言子墓、剑门石刻、兴福禅寺掩映在翠竹古木间，登顶可俯瞰全城。",
+  "沙家浜": "芦苇荡里传出革命赞歌，京剧《沙家浜》让这里家喻户晓。如今湿地泛舟、品阳澄湖蟹，别有风味。",
+  "濠河": "南通护城河，国内保留最完整的古护城河之一。两岸灯火璀璨、垂柳依依，夜游画舫尽览江海明珠。",
+  "狼山": "长江入海口的第一名山，广教寺香火鼎盛。登临山顶，大江东去一览无余，壮阔辽远。",
+  "佘山": "上海最高峰，山顶天文台与佘山天主教堂遥相呼应。茂密林间徒步呼吸，都市人的天然氧吧。",
+  "广富林": "上海之根——广富林文化遗址，水下博物馆穿越6000年。唐代遗存、明清建筑，重新定义上海的\"古\"。",
+  "朱家角": "上海保存最完整的水乡古镇，放生桥上远眺、课植园里漫步，摇橹船划过三十六座古桥。",
+  "淀山湖": "上海最大淡水湖，碧波万顷水天一色。环湖骑行、露营野餐，都市人逃离喧嚣的后花园。",
+  "金山卫": "明代海防重镇遗址，戚继光抗倭的烽火之地。古城墙与炮台诉说着600年前金戈铁马的故事。",
+  "城市沙滩": "上海唯一的城市海岸线，金色沙滩与东海相连。夏日戏水踏浪、音乐节狂欢，感受滨海浪漫。",
+  "东滩湿地": "崇明东滩，亚太候鸟迁徙线上的重要驿站。芦苇丛中观鸟、滩涂上赶海，长江口的生态绿肺。",
+  "森林公园": "崇明国家森林公园，华东最大的人造平原森林。绿荫蔽日、空气清甜，骑行穿越林海心旷神怡。",
+
+  // === 300km圈 ===
+  "西湖": "杭州标志性景点，世界文化遗产。断桥残雪、雷峰夕照、三潭印月四季皆景，被誉为'人间天堂'。",
+  "龙井茶": "西湖龙井，中国十大名茶之首。春日里龙井村问茶、虎跑泉泡茶，一盏清茶品出千年雅韵。",
+  "宋城": "\"给我一天，还你千年\"，宋城千古情演出震撼人心。穿宋服、逛宋街，沉浸式穿越回大宋临安。",
+  "夫子庙": "南京城南文脉之地，秦淮河畔灯火辉煌。科举博物馆探秘、乌衣巷口怀古，金陵人文尽汇于此。",
+  "中山陵": "中山先生长眠之地，紫金山南麓气象庄严。392级台阶拾级而上，博爱坊、祭堂凝聚民族记忆。",
+  "秦淮河": "\"烟笼寒水月笼沙\"，十里秦淮流淌千年。画舫夜游灯影桨声，两岸酒肆茶楼，金陵最柔情的一面。",
+  "天一阁": "中国现存最古老的私家藏书楼，四百余年书香不断。古籍珍本、园林雅致，读书人的朝圣之地。",
+  "东钱湖": "宁波的后花园，浙江第一大淡水湖。环湖骑行、小普陀祈福、南宋石刻探秘，湖光山色如诗如画。",
+  "恐龙园": "常州中华恐龙园，国内顶尖主题乐园。巨型恐龙化石、刺激过山车、侏罗纪冒险，亲子游首选目的地。",
+  "天目湖": "溧阳天目湖，砂锅鱼头名扬天下。乘船游湖、南山竹海听风，御水温泉泡汤，苏南度假胜地。",
+  "太湖": "中国第三大淡水湖，横跨苏锡常。鼋头渚赏樱、灵山拜佛、三山仙岛，湖光山色美不胜收。",
+  "灵山大佛": "无锡灵山胜境，88米高的露天青铜大佛气势恢宏。梵宫金碧辉煌、九龙灌浴震撼，佛教文化圣地。",
+  "鼋头渚": "太湖第一名胜，\"太湖佳绝处\"。春日樱花如雪落满山坡，秋日层林尽染湖天一色，四季皆有看点。",
+  "金山寺": "镇江金山寺，白娘子水漫金山的传说发源地。慈寿塔巍然屹立，江天禅寺梵音袅袅，佛教名山。",
+  "西津渡": "千年古渡，一条青石板路串联三国至民国。昭关石塔、英国领事馆旧址，走在上面就是翻阅历史。",
+  "瘦西湖": "扬州第一名胜，清乾隆六下江南必到之处。五亭桥、二十四桥、白塔倒影，一泓碧水秀出扬州风骨。",
+  "扬州炒饭": "中华美食名片之一，米饭粒粒分明、虾仁鲜弹火腿香。最正宗的扬州味道，藏在老城区街巷深处。",
+  "溱湖": "泰州溱湖国家湿地公园，水网密布、候鸟翔集。乘船穿行芦苇荡、品溱湖八鲜，苏中水乡慢生活。",
+  "南浔古镇": "江南六大古镇之一，中西合璧的百年宅院独树一帜。百间楼依河而建，小莲庄残荷听雨，优雅从容。",
+  "莫干山": "中国四大避暑胜地，民国别墅群掩映在万竿修竹间。民宿集群、山间徒步，都市人周末逃离首选。",
+  "鲁迅故里": "绍兴三味书屋与百草园，鲁迅笔下的童年就在这里。乌篷船、咸亨酒店、茴香豆，文学迷的朝圣之旅。",
+  "黄酒": "绍兴黄酒千年传承，女儿红、花雕酒名满天下。温一壶老酒、配一碟茴香豆，品味最地道的江南旧时光。",
+  "兰亭": "\"兰亭集序\"让这里永垂书法史。曲水流觞、鹅池碑亭，王羲之挥毫泼墨处，翰墨飘香千载不绝。",
+  "普陀山": "观音菩萨道场，四大佛教名山之一。海天佛国梵音阵阵，千步沙漫步、南海观音像前祈福，心灵净土。",
+  "天台山": "佛教天台宗发源地，徐霞客游记开篇之地。石梁飞瀑气势磅礴，国清寺千年隋梅，山水与人文交融。",
+  "神仙居": "台州仙居标志性景区，亿年火山岩壁拔地而起。神仙居云海翻涌，如意桥上步步惊心，宛若仙境。",
+  "古堰画乡": "丽水瓯江畔的诗意栖居，千年古堰与画中乡村隔江相望。写生创作、江边发呆，艺术家最爱的慢时光。",
+  "云和梯田": "被誉为\"中国最美梯田\"，层层叠叠直上云端。晨起看云海日出、暮归观金色梯田，摄影人的绝美天堂。",
+  "麋鹿": "盐城大丰麋鹿国家级自然保护区，世界最大的麋鹿野生种群栖息地。湿地观鹿、科普研学，与远古精灵亲密接触。",
+  "湿地": "盐城黄海湿地，世界自然遗产。广袤滩涂、芦苇荡漾、候鸟云集，纵贯海岸线的生态绿肺，自然爱好者的乐园。",
+  "周恩来故里": "淮安是周恩来总理的故乡，故居与纪念馆完整再现一代伟人成长足迹。运河古镇、河下老街，追忆峥嵘岁月。",
+
+  // === 500km圈 ===
+  "包公祠": "合肥包公园，纪念清官包拯的祠堂。清风阁、包公墓、浮庄掩映绿树间，领略铁面无私的青天文化。",
+  "徽园": "合肥徽园，微缩版安徽全景。17座城市展馆各具特色，徽派建筑、地方戏曲、民俗工艺一站式体验。",
+  "巢湖": "中国五大淡水湖之一，八百里巢湖烟波浩渺。中庙姥山岛祈福、湖鲜盛宴，合肥人的后花园。",
+  "滕王阁": "\"落霞与孤鹜齐飞\"，王勃一序千古传。江南三大名楼之一，登楼远眺赣江，感受盛唐气象。",
+  "八一广场": "南昌英雄城的地标，八一南昌起义纪念塔巍然矗立。军史长廊、音乐喷泉，红色记忆与现代都市的交汇。",
+  "鄱阳湖": "中国最大淡水湖，候鸟天堂。枯水季水落滩出、万鸟翔集，丰水季碧波万顷、渔舟唱晚，壮美湿地画卷。",
+  "雁荡山": "\"东南第一山\"，以奇峰怪石、飞瀑流泉闻名。灵峰夜景、大龙湫飞瀑、显胜门天险，火山流纹岩地质奇观。",
+  "江心屿": "温州瓯江中的诗之岛，中国四大名屿之一。东西双塔、江心古寺、谢灵运遗迹，千年文脉荟萃一岛。",
+  "黄山风景区": "\"五岳归来不看山，黄山归来不看岳\"。奇松、怪石、云海、温泉四绝闻名天下，中国山岳旅游的巅峰。",
+  "宏村": "\"画中的村庄\"，世界文化遗产。南湖月沼如镜、牛形水系精妙绝伦，电影《卧虎藏龙》取景地。",
+  "方特": "芜湖方特欢乐世界与东方神画，集高科技游乐与传统文化于一体。过山车、4D影院、花车巡游，亲子游新地标。",
+  "镜湖": "芜湖城市之心，镜湖公园碧波如镜。柳春园、步月桥、赭山双峰倒映其中，闹市中的天然绿洲。",
+  "采石矶": "马鞍山采石矶，长江三矶之首。李白终老于此，太白楼、三元洞、林散之艺术馆，诗仙最后的诗意栖居。",
+  "李白墓": "当涂青山李白墓园，诗仙长眠之地。一生游历大好河山，最终归葬于青山绿水间，后人与诗仙隔空对话。",
+  "龙子湖": "蚌埠龙子湖风景区，皖北最大城市湖泊。湖畔大学城青春洋溢，南北分界线标志塔，淮河明珠的蓝宝石。",
+  "淮河文化": "蚌埠是淮河流域中心城市，花鼓灯艺术、禹墟遗址、双墩文化——淮河上下五千年文明在此交汇碰撞。",
+  "琅琊山": "滁州琅琊山，欧阳修\"醉翁亭记\"让天下皆知。酿泉、醉翁亭、摩崖石刻，千古名篇中的山水实景。",
+  "醉翁亭": "中国四大名亭之首，欧阳修手植古梅犹在。亭边酿泉淙淙、山间林壑优美，\"醉翁之意不在酒\"意境悠远。",
+  "敬亭山": "宣城敬亭山，李白\"相看两不厌\"的千古名山。竹林禅寺、古昭亭遗址，诗山虽不高，文气却冠绝天下。",
+  "宣纸": "宣城是宣纸故乡，千年宣纸被誉为\"纸寿千年\"。青檀皮、沙田草，108道工序手工制作，中国书画的灵魂载体。",
+  "九华山": "中国四大佛教名山之一，地藏菩萨道场。九十九座山峰层峦叠嶂，肉身宝殿香火缭绕，\"莲花佛国\"名不虚传。",
+  "杏花村": "池州杏花村，杜牧\"牧童遥指杏花村\"的诗意栖居。杏花流泉、黄酒飘香，千年来文人墨客追慕的诗酒田园。",
+  "瓷器": "景德镇千年瓷都的灵魂所在，青花、粉彩、玲珑、颜色釉四大名瓷享誉世界。来此选一套好瓷器，把艺术带回家。",
+  "古窑": "景德镇古窑民俗博览区，活态展示传统制瓷工艺。从拉坯到烧窑全流程体验，感受千年窑火不熄的匠心传承。",
+  "陶瓷文化": "景德镇因瓷而生、因瓷而兴，千年不熄的窑火铸就了'瓷都'的辉煌。整座城市就是一座活的博物馆。",
+  "三清山": "世界自然遗产，以奇峰怪石、古树名花、流泉飞瀑闻名。巨蟒出山、女神峰等造型栩栩如生，云海翻涌时宛如仙境。",
+  "婺源": "中国最美乡村，春天油菜花海一望无际，秋天晒秋五彩斑斓。白墙黑瓦的徽派古村散落山间，随手一拍就是明信片。",
+  "龟峰": "世界自然遗产，以'无山不龟、无石不龟'著称。三十六峰峰峰似龟，丹霞地貌色彩斑斓，被称为'天然盆景'。",
+
+  // === 远距离城市 ===
+  "通天岩": "江南第一石窟，开凿于唐代，现存石龛造像三百余尊。摩崖石刻遍布岩壁，苏东坡曾到此一游并留下墨迹。",
+  "客家文化": "赣州是客家摇篮，客家围屋、客家菜、客家山歌构成独特文化体系。赣南脐橙更是名扬全国。",
+  "庐山": "匡庐奇秀甲天下，世界文化景观遗产。飞流直下三千尺的秀峰瀑布、云雾缭绕的含鄱口，避暑胜地当之无愧。",
+  "浔阳楼": "《水浒传》中宋江题反诗之地，九江古城的标志性建筑。登楼远眺长江，遥想当年好汉聚义的豪情。",
+  "三坊七巷": "中国城市仅存的一块'里坊制度活化石'。林则徐、严复、冰心等名人故居云集，白墙青瓦间尽是近代史风云。",
+  "鼓山": "福州城外第一名山，涌泉寺千年古刹深藏山中。山间摩崖石刻密布，登顶可俯瞰榕城全貌和闽江入海口。",
+  "闽菜": "福建菜系以清淡鲜甜为主，佛跳墙为头牌大菜。荔枝肉、醉排骨、蛎饼，酸酸甜甜是福州人记忆中的味道。",
+  "太姥山": "海上仙都，以花岗岩峰林岩洞著称。夫妻峰、金龟爬壁等峰石惟妙惟肖，山脚的九鲤溪漂流也是一绝。",
+  "白水洋": "世界地质公园，堪称万米水上广场。平坦宽阔的河床浅水没过脚面，可以在水上行走、骑车，亲子玩水的天堂。",
+  "横店影视城": "中国好莱坞，亚洲最大影视拍摄基地。秦王宫、明清宫苑、广州街，步步穿越不同朝代，偶遇明星也是常事。",
+  "双龙洞": "金华山双龙风景区核心景点，洞中有洞、洞外有洞。乘小船仰卧入洞的体验独一无二，钟乳石千姿百态。",
+  "黄鹤楼": "天下江山第一楼，与晴川阁、古琴台并称武汉三大名胜。登楼远眺长江，极目楚天舒。",
+  "东湖": "中国最大城中湖之一，水域面积是西湖的六倍。绿道骑行、樱花季赏花、听涛景区漫步，武汉人的后花园。",
+  "热干面": "武汉过早的灵魂，碱面拌芝麻酱配上萝卜丁和葱花。街头巷尾到处都是热干面摊，一碗下肚一天都有劲。",
+  "鼓浪屿": "万国建筑博览馆，钢琴之岛。没有汽车的步行小岛，欧式建筑与南洋风情交织，漫步其间仿佛穿越到旧时光。",
+  "厦门大学": "中国最美大学之一，建南大会堂依山面海蔚为壮观。芙蓉隧道涂鸦墙是文艺青年打卡地，隔壁就是南普陀寺。",
+  "岳麓山": "南岳衡山七十二峰之尾，爱晚亭枫叶红时层林尽染。千年学府岳麓书院坐落山脚，'惟楚有材，于斯为盛'。",
+  "橘子洲": "湘江江心一枚翠绿明珠，青年毛泽东雕像巍然矗立。秋天的橘子红了，湘江两岸灯火璀璨时最为迷人。",
+  "湘菜": "八大菜系之一，以辣为主打特色。剁椒鱼头、辣椒炒肉、毛氏红烧肉，无辣不欢的湖南人把辣玩出了百般花样。",
+  "栈桥": "青岛百年地标，伸入海中的木栈道尽头是回澜阁。涨潮时浪花拍打栈桥根基，退潮后可在海边礁石赶海拾贝。",
+  "崂山": "海上名山第一，道教名山。巨峰日出壮观，太清宫古木参天，崂山啤酒配上海鲜是青岛最惬意的享受。",
+  "啤酒": "青岛啤酒节享誉全球，每年夏季万人举杯畅饮。来青岛不喝一杯新鲜的原浆啤酒，就像去北京不登长城。",
+  "趵突泉": "天下第一泉，三股泉水昼夜喷涌。泉水清澈见底，锦鲤游弋其间，是济南七十二泉之首，来济南必打卡。",
+  "大明湖": "四面荷花三面柳，一城山色半城湖。大明湖畔偶遇夏雨荷只是传说，但湖光山色和超然楼的夕阳确实绝美。",
+  "千佛山": "济南三大名胜之一，山上有隋代摩崖石刻造像数百尊。登高远眺泉城全貌，千佛山下万佛洞内金碧辉煌。",
+  "少林寺": "天下武功出少林，中国佛教禅宗祖庭。塔林中有历代高僧灵塔，武僧表演精彩绝伦，来此感受禅武合一的境界。",
+  "黄河": "中华母亲河，郑州黄河游览区可近距离感受大河奔流的壮观。泥沙俱下的浊浪翻滚，华夏文明的摇篮就在脚下。",
+  "烩面": "郑州美食名片，羊肉高汤配上宽厚筋道的面片。汤鲜味浓面条爽滑，加一勺羊油辣子，暖胃又暖心。",
+  "云龙湖": "徐州最美城市湖泊，环湖绿道全长十余公里。湖畔有汉画像石馆和汉文化景区，湖光山色与两汉文化交融。",
+  "汉文化": "徐州是两汉文化发源地，汉墓、汉兵马俑、汉画像石'汉代三绝'闻名于世。龟山汉墓的精密建造令人叹为观止。",
+  "地锅鸡": "徐州特色农家菜，铁锅四周贴满面饼，中间炖着鸡肉和配菜。面饼蘸汤汁一口咬下，肉香面筋道。",
+  "花果山": "《西游记》中花果山的原型，连云港第一胜景。水帘洞瀑布飞溅，玉女峰为江苏最高峰，山上猕猴成群。",
+  "连岛": "连云港最大的海岛，大沙湾和苏马湾两个优质沙滩。夏天来此游泳戏水、吃海鲜大餐、看海上日出，惬意至极。",
+  "项王故里": "西楚霸王项羽的出生地，宿迁是项羽故里。景区内重现楚汉风云，感受力拔山兮气盖世的英雄气概。",
+  "骆马湖": "江苏四大湖泊之一，水域辽阔水质优良。盛产银鱼、螃蟹等湖鲜，湖畔沙滩浴场是苏北小三亚。",
+  "开元寺": "千年古刹，东西双塔是泉州的城市标志。大雄宝殿斗拱上有飞天乐伎，融合了多元文化元素。",
+  "清源山": "泉州母亲山，老君岩是中国现存最大道教石雕造像。山上茶香弥漫，登高可俯瞰泉州古城全景。",
+  "闽南文化": "泉州是闽南文化的核心地带，南音、高甲戏、提线木偶精彩纷呈。'半城烟火半城仙'，世界遗产城市名副其实。",
+  "土楼": "世界文化遗产，客家圆形土楼是世界建筑奇葩。永定土楼群如飞碟降临山谷，承启楼'土楼之王'令人叹为观止。",
+  "火山岛": "漳州滨海火山地质公园，罕见的滨海火山地貌景观。黑色玄武岩柱状节理与碧海蓝天形成强烈反差，拍照超级出片。",
+  "花果之乡": "漳州是著名的水果之乡，荔枝、龙眼、柚子、香蕉四季飘香。平和琯溪蜜柚闻名全国，来此可以大快朵颐。",
+  "丹霞山": "世界自然遗产，世界丹霞地貌命名地。红石公园如火焰般赤壁丹崖拔地而起，日出日落时分霞光万丈，美不胜收。",
+  "南华寺": "禅宗六祖慧能弘法道场，'菩提本无树'诞生于此。千年古刹藏有六祖真身，是佛教禅宗的祖庭之一。",
+  "温泉": "韶关是广东温泉之乡，曹溪温泉、汤溪温泉各具特色。冬天泡在氤氲热泉中，看群山环绕，身心俱疲一扫而空。",
+  "岳阳楼": "江南三大名楼之一，范仲淹《岳阳楼记》名传千古。'先天下之忧而忧'的情怀跨越时空，登楼可览洞庭壮阔。",
+  "洞庭湖": "八百里洞庭浩浩汤汤，中国第二大淡水湖。君山岛上湘妃竹斑斑泪痕，洞庭银鱼和洞庭蟹是舌尖上的美味。",
+  "君山": "洞庭湖中的君山岛，湘妃竹的传说源出于此。岛上古迹遍布，二妃墓、柳毅井、龙涎井，一步一故事。",
+  "衡山": "五岳之南岳，七十二峰逶迤连绵。祝融峰海拔1300米可观云海日出，南岳大庙香火鼎盛，是南方朝圣圣地。",
+  "南岳": "南岳衡山别称，'寿比南山'的南山即指此处。每年大年初一数十万人登山祈福，被称为'心愿之山'。",
+  "祝融峰": "南岳衡山最高峰，相传火神祝融氏葬于此。登顶可纵览群峰如苍龙蜿蜒，日出时分云海翻涌，壮美异常。",
+  "故宫": "明清两代皇家宫殿，世界上保存最完整的木质结构古建筑群。太和殿、乾清宫、御花园，感受六百年皇家气象。",
+  "长城": "不到长城非好汉，八达岭和慕田峪是最受欢迎的段落。蜿蜒于崇山峻岭间的巨龙，是中华文明最震撼的标志。",
+  "天安门": "中华人民共和国的象征，天安门广场是世界上最大的城市广场之一。清晨的升旗仪式庄严而神圣，红旗与日出同升。",
+  "大熊猫": "成都大熊猫繁育研究基地可以近距离观赏国宝大熊猫，看它们吃竹子、打滚、爬树，萌翻全场。",
+  "宽窄巷子": "成都最具代表性的历史文化街区，宽巷子怀旧、窄巷子文艺、井巷子市井。掏耳朵、喝盖碗茶，体验最成都的慢生活。",
+  "小蛮腰": "广州塔官方昵称，600米高的地标矗立珠江之畔。登塔可360度俯瞰羊城全景，夜间灯光秀璀璨夺目。",
+  "珠江夜游": "乘船夜游珠江，两岸灯火辉煌美不胜收。小蛮腰、海心桥、猎德大桥在夜色中流光溢彩，感受广州的繁华浪漫。",
+  "洪崖洞": "重庆魔幻地标，千与千寻现实版。十一层吊脚楼依山而建，夜晚灯火辉煌如童话城堡，拍照超出片。",
+  "山城": "重庆独特的城市地貌造就了魔幻3D感。轻轨穿楼而过、屋顶是马路、马路是屋顶，导航在这里也会迷路。",
+  "天津眼": "世界唯一建在桥上的摩天轮，直径110米高耸海河之上。夜晚亮灯后如一枚璀璨钻戒，情侣必到的浪漫打卡地。",
+  "狗不理包子": "天津百年老字号，'狗不理'得名于店主小名。薄皮大馅十八个褶，咬一口汁水四溢，是天津味道的代表。",
+  "海河": "天津的母亲河，沿岸风光带串联起五大道、意式风情区等景点。夜晚的海河波光粼粼，游船赏景别有情调。",
+  "赵州桥": "世界最古老的敞肩石拱桥，距今已有1400多年历史。李春设计建造的这座桥比欧洲早了800年，中国古建的骄傲。",
+  "正定古城": "北方三雄镇之一，四座古塔各具特色。隆兴寺内千手观音佛像高达21米，古城墙根下品一碗正定八大碗。",
+  "晋祠": "三晋名祠，中国现存最早的皇家园林。周柏唐槐千年古树苍劲挺拔，难老泉亭下流水潺潺，圣母殿彩塑栩栩如生。",
+  "平遥古城": "中国保存最完整的明清古城，世界文化遗产。古城墙、日升昌票号、明清街市，走在其中仿佛穿越回数百年前。",
+  "醋": "山西老陈醋是中国四大名醋之首，'老醯儿'是山西人的自称。来太原一定要逛醋园，闻着酸香品着醋味，才懂山西人的执念。",
+  "兵马俑": "世界第八大奇迹，秦始皇陵的地下军团。数千件真人大小的陶俑栩栩如生，每一尊面容各不相同，震撼人心。",
+  "大雁塔": "唐代高僧玄奘翻译佛经之处，西安标志性建筑。大慈恩寺内古塔巍峨，晚间音乐喷泉与大雁塔交相辉映。",
+  "回民街": "西安最有名的美食街，羊肉泡馍、肉夹馍、灌汤包、biangbiang面。满街飘香，来西安不逛回民街等于没来。",
+  "龙门石窟": "世界文化遗产，中国石刻艺术的巅峰之作。十万余尊佛像密布伊水两岸，卢舍那大佛微笑千年，令人心生敬畏。",
+  "白马寺": "中国第一古刹，佛教传入中国后兴建的第一座官办寺院。'白马驮经'的故事流传千年，是佛教东传的起点。",
+  "牡丹": "洛阳牡丹甲天下，每年四月花会倾城出动。姚黄魏紫国色天香，满城花开时节，整座洛阳城都浸泡在花香中。",
+  "清明上河园": "以《清明上河图》为蓝本建造的大型宋代主题公园。虹桥、汴河、勾栏瓦舍，实景演出精彩纷呈，仿佛穿越大宋。",
+  "大相国寺": "开封千年古刹，鲁智深倒拔垂杨柳的故事发生地。寺内八角琉璃殿供奉千手千眼观音，是开封历史文化的见证。",
+  "小笼包": "开封第一楼灌汤包名扬天下，皮薄馅大汤汁鲜浓。轻轻提、慢慢移、先开窗、后喝汤，一口一个满足。",
+  "世界之窗": "深圳经典主题公园，一天'游遍'世界。埃菲尔铁塔、金字塔、泰姬陵，全球130处著名景观按比例复刻。",
+  "腾讯": "深圳作为中国科技之都，腾讯总部滨海大厦是互联网朝圣地。周边还汇聚了大疆、华为等科技巨头，创新活力十足。",
+  "科技创新": "深圳是全球科技创新中心之一，从硬件之都到AI之城。华强北电子市场、前海自贸区，处处涌动着创新的脉搏。",
+  "长隆": "珠海长隆海洋王国是全球最大海洋主题乐园之一。鲸鲨馆震撼，鹦鹉过山车刺激，晚上烟花汇演美轮美奂。",
+  "情侣路": "珠海最浪漫的海滨大道，沿海蜿蜒数十公里。从珠海渔女到日月贝，沿途海风拂面椰树成行，适合骑行散步。",
+  "南澳岛": "广东最美海岛之一，有东方夏威夷之称。青澳湾沙滩细软，北回归线标志塔打卡，岛上后花园村古朴安静。",
+  "潮汕美食": "潮汕是中国美食圣地，牛肉火锅、卤鹅、粿条、蚝烙。'食在广州、味在潮汕'，来汕头就是为了一口吃的。",
+  "牛肉丸": "潮汕牛肉丸弹牙鲜嫩，传说可以用作乒乓球。手工捶打数千次的鲜牛肉丸，蘸沙茶酱一口一个根本停不下来。",
+  "骑楼老街": "海口最具南洋风情的历史街区，骑楼建筑群保存完好。老爸茶馆、海南粉店、椰子摊，在这里品尝地道海口生活。",
+  "假日海滩": "海口最受欢迎的海滨浴场，阳光沙滩椰林海风。热带城市的慢节奏在海滩上体现得淋漓尽致。",
+  "椰子": "海南是椰子之乡，满街椰树成荫。新鲜椰汁清甜解渴，椰子鸡火锅鲜甜滋补，椰子饭软糯香甜。",
+  "天涯海角": "三亚浪漫地标，刻有'天涯'和'海角'的巨石矗立海边。寓意走到世界尽头，是爱情朝圣的经典打卡地。",
+  "亚龙湾": "天下第一湾，绵延7公里的银白色沙滩水清沙幼。海水能见度极高，是潜水和水上运动的天堂，度假酒店林立。",
+  "热带风光": "海南岛地处热带，全年温暖如夏。椰林、棕榈、三角梅，热带雨林中空气清新，是北方人的避寒圣地。",
+  "漓江": "桂林山水甲天下，漓江是精华中的精华。乘竹筏顺流而下，两岸喀斯特峰林如水墨画卷般徐徐展开，美到窒息。",
+  "象鼻山": "桂林城徽，酷似一头大象在江边饮水。象山水月洞中倒影如一轮明月，桂林山水的标志性景观。",
+  "山水甲天下": "桂林山水甲天下，阳朔山水甲桂林。漓江竹筏、遇龙河骑行、银子岩溶洞，处处是水墨画般的诗意风景。",
+  "青秀山": "南宁城市绿肺，海拔不过200多米却林木茂密。龙象塔登高远眺邕江，热带植物众多，是南宁人日常休闲的首选。",
+  "邕江": "南宁母亲河，邕江夜景灯火璀璨。两岸滨江公园步道是跑步骑行的好去处，江边的夜市热闹非凡。",
+  "米粉": "广西米粉种类丰富，南宁老友粉、桂林米粉、柳州螺蛳粉各有千秋。一碗热腾腾的米粉是广西人的乡愁。",
+  "青岩古镇": "贵州四大古镇之一，始建于明代。青石板街巷纵横交错，卤猪脚、玫瑰冰粉是必尝美食，古镇韵味十足。",
+  "黄果树": "亚洲最大瀑布群，黄果树大瀑布高77米宽101米。瀑布后水帘洞可以穿行其间，彩虹在阳光下横跨飞瀑。",
+  "酸汤鱼": "贵州苗族特色美食，番茄酸汤酸辣开胃。鱼肉鲜嫩入味，配上苗家蘸水，一碗酸汤下肚神清气爽。",
+  "石林": "世界自然遗产，2.7亿年地质变迁形成的喀斯特石林奇观。阿诗玛化身石峰守望千年，彝族撒尼人的故乡风情浓郁。",
+  "滇池": "昆明母亲湖，被称为'高原明珠'。冬季红嘴鸥从西伯利亚飞来越冬，成千上万只海鸥翱翔湖面，蔚为壮观。",
+  "过桥米线": "云南美食第一名片，滚烫的鸡汤上覆一层油封住热气。依次放入生肉片、蔬菜和米线，鲜香浓郁回味无穷。",
+  "星海广场": "亚洲最大城市广场之一，大连地标。广场尽头大海辽阔，百年城雕记录大连沧桑，音乐喷泉夜晚最是壮观。",
+  "老虎滩": "大连海洋极地动物馆聚集地，拥有亚洲最大珊瑚馆。极地馆看白鲸和海豚表演，欢乐浪漫的海洋主题乐园。",
+  "棋盘山": "沈阳最大的自然风景区，因传说中八仙对弈的棋盘石得名。冬天滑雪、夏天赏荷，沈阳人的四季游乐场。",
+  "锅包肉": "东北菜经典代表，里脊肉裹淀粉炸至金黄后浇糖醋汁。外酥里嫩酸甜可口，是东北人待客的硬菜担当。",
+  "冰雪大世界": "哈尔滨冬季名片，世界最大冰雪主题乐园。巨型冰雕城堡在彩灯映照下如童话世界，冷的过瘾玩的尽兴。",
+  "中央大街": "哈尔滨最美街道，百年欧式建筑群让人仿佛置身莫斯科。马迭尔冰棍、大列巴面包、华梅西餐厅，满满的异国风情。",
+  "红肠": "哈尔滨特产，源自俄式灌肠工艺。果木熏制的红肠外焦里嫩、蒜香浓郁，是来哈尔滨必买的伴手礼。",
+  "大召寺": "呼和浩特最早建成的黄教寺庙，有四百多年历史。银佛、龙雕、壁画'三绝'闻名，是蒙古高原上的佛教圣地。",
+  "草原": "内蒙古大草原是无数人心中的诗和远方。骑马奔驰在无垠绿毯上，蒙古包里喝马奶酒吃手扒肉，豪迈快意。",
+  "烤全羊": "蒙古族最高待客礼遇，整只羊在火上慢慢烤至金黄。外皮酥脆、肉质鲜嫩，蒙古族姑娘歌声中豪饮马奶酒。",
+  "黄河铁桥": "兰州中山桥，黄河上第一座近代桥梁。百年铁桥横跨黄河，白塔山为背景，是兰州最经典的城市天际线。",
+  "牛肉面": "兰州牛肉面讲究一清二白三红四绿五黄，汤清面滑辣子红。清晨一碗牛肉面是兰州人的日常信仰，一日之计在于面。",
+  "白塔山": "兰州北岸制高点，因山顶白塔而得名。登山可俯瞰兰州全城和黄河穿城而过的壮观景象，夜景尤为迷人。",
+  "西夏王陵": "东方金字塔，西夏王朝皇家陵寝。贺兰山下九座王陵绵延起伏，大漠孤烟中诉说着神秘王朝的兴衰。",
+  "沙湖": "一半沙漠一半湖泊的奇观，沙与水的绝妙交融。沙丘起伏湖水碧绿，芦苇丛中候鸟栖息，塞上江南名不虚传。",
+  "枸杞": "宁夏枸杞甲天下，是著名的药食同源养生佳品。中宁枸杞粒大肉厚甘甜，来宁夏一定要带几包正宗枸杞回去。",
+  "青海湖": "中国最大内陆咸水湖，海拔3200米的高原蓝宝石。七月油菜花开时金黄花海与湛蓝湖水交相辉映，美得令人窒息。",
+  "塔尔寺": "藏传佛教格鲁派六大寺院之一，宗喀巴大师诞生地。酥油花、壁画、堆绣'三绝'精美绝伦，转经筒声中感受信仰的力量。",
+  "牦牛肉": "青藏高原特产，牦牛被誉为'高原之舟'。牦牛肉干嚼劲十足、蛋白质丰富，是来青海必尝的高原美食。",
+  "布达拉宫": "世界上海拔最高的宫殿，藏传佛教圣地。红白相间的宫墙矗立在拉萨河谷，金顶在阳光下熠熠生辉，一生必到一次。",
+  "大昭寺": "西藏信仰中心，'先有大昭寺后有拉萨城'。寺前信徒磕长头的虔诚场景令人动容，寺内供奉释迦牟尼十二岁等身像。",
+  "高原风光": "西藏平均海拔4000米以上，雪山、冰川、圣湖、草原构成极致的自然风光。来此需要勇气，但回报是此生难忘的壮美。",
+  "天山": "新疆的脊梁山脉，将新疆分为南北两大部分。天山天池如一颗翡翠镶嵌在雪峰之间，四季风光各异，美不胜收。",
+  "大巴扎": "乌鲁木齐国际大巴扎，世界规模最大的巴扎之一。手抓饭、烤馕、葡萄干、艾德莱斯绸，浓郁的中亚风情扑面而来。",
+  "羊肉串": "新疆烤羊肉串名扬天下，红柳枝串上大块羊肉在炭火上滋滋作响。撒一把孜然辣椒面，外焦里嫩，来十串才过瘾。",
+  "天门山": "张家界最惊险的景区，天门洞是世界最高天然穿山溶洞。玻璃栈道悬于峭壁之外，走上去腿软但绝对过瘾。",
+  "武陵源": "世界自然遗产，张家界国家森林公园核心景区。三千奇峰拔地而起如阿凡达悬浮山，云雾缭绕时宛如仙境。",
+  "玻璃桥": "张家界大峡谷玻璃桥横跨峡谷300米，是世界上最长最高的全透明玻璃桥。低头看万丈深渊，挑战你的胆量极限。",
+  "日月潭": "台湾最著名的自然景点，被群山环抱的美丽湖泊。日出时分晨雾弥漫湖面，拉鲁岛将湖分为日潭和月潭。",
+  "阿里山": "台湾最知名的山岳风景区，以日出、云海、晚霞、森林、铁路'五奇'闻名。清晨乘小火车看云海翻涌如临仙境。",
+  "夜市": "台湾夜市文化名扬天下，士林夜市、逢甲夜市人头攒动。大肠包小肠、蚵仔煎、珍珠奶茶，逛吃逛吃停不下来。",
+  "故宫博物院": "台北故宫博物院收藏中华文物精华69万余件。翠玉白菜、肉形石、毛公鼎是镇馆三宝，来此看尽中华五千年。",
+  "101大楼": "台北地标建筑，曾是世界最高建筑。89层观景台可360度俯瞰台北全景，跨年夜的烟火秀是全球瞩目盛事。",
+  "诚品书店": "台湾文化名片，24小时营业的书店成为文艺青年朝圣地。从敦南到信义，在书海与文创中感受阅读的美好。",
+  "西子湾": "高雄最美海湾，夕阳西下时海面波光粼粼金光闪耀。中山大学就坐落在湾畔，旁边还有英国打狗领事馆旧址。",
+  "六合夜市": "高雄最老牌的夜市，从傍晚热闹到深夜。木瓜牛奶、盐蒸虾、十全药炖排骨，每一摊都是高雄人的心头好。",
+  "垦丁": "台湾最南端的热带度假胜地，碧海蓝天白沙滩。鹅銮鼻灯塔是台湾最南点，浮潜看珊瑚、骑机车环海岸线超惬意。",
+  "佛光山": "台湾最大佛教道场，星云大师创办。大佛城中的接引大佛高108米，佛光山素食美味，是心灵休憩的好地方。",
+  "爱河": "高雄的母亲河，经过整治后成为城市浪漫地标。河畔咖啡厅林立，乘爱之船夜游爱河，灯火倒映水面如梦似幻。"
+};
+
+// =============================================
+// 城市数据（来自 cities_data.js）
+// =============================================
+// 注意：CITIES_DATA 已通过外部 cities_data.js 引入，此处不再重复定义
+
+
+
+// 排除上海后的城市列表（用于显示）
+const allCities = CITIES_DATA.filter(c => c.name !== "上海");
+
+// 热度颜色（浅色主题）
+const heatColor = {
+  superhot: '#dc2626',
+  hot:      '#d97706',
+  warm:     '#ca8a04',
+  cool:     '#16a34a'
+};
+
+const heatLabel = {
+  superhot: '超热门',
+  hot:      '热门',
+  warm:     '小众',
+  cool:     '冷门'
+};
+
+const heatSize = {
+  superhot: 18,
+  hot:      16,
+  warm:     13,
+  cool:     10
+};
+
+// 上海坐标
+const SH = [121.47, 31.23];
+
+// =============================================
+// 同心圆配置（浅色主题）
+// =============================================
+const ringDistances = [100, 300, 500, 800, 1200, 1500];
+// 醒目彩虹色：红橙黄绿蓝紫
+const ringColors = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#8b5cf6'];
+// 高亮时的颜色（更亮更鲜艳）
+const ringHighlightColors = ['#dc2626', '#ea580c', '#ca8a04', '#16a34a', '#2563eb', '#7c3aed'];
+
+// 生成同心圆点集
+function genCirclePoints(centerLng, centerLat, km, n) {
+  const latDeg  = km / 111;
+  const lngDeg  = km / 94.8;
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const angle = (2 * Math.PI * i) / n;
+    pts.push([
+      centerLng + lngDeg * Math.cos(angle),
+      centerLat + latDeg * Math.sin(angle)
+    ]);
+  }
+  return pts;
+}
+
+// =============================================
+// 同心圆悬停提示功能
+// =============================================
+const circleTooltip = document.getElementById('circle-tooltip');
+let currentHoverRing = null;
+
+function showCircleTooltip(km, event, cities) {
+  const tooltip = document.getElementById('circle-tooltip');
+  tooltip.querySelector('.tooltip-title').textContent = `📍 距离上海约 ${km}km 圈`;
+  
+  // 计算参考时长和票价
+  const trainHours = (km / 250).toFixed(1);
+  const minPrice = Math.round(km * 0.35);
+  const maxPrice = Math.round(km * 0.55);
+  
+  document.getElementById('tooltip-train').textContent = `约 ${trainHours} 小时`;
+  document.getElementById('tooltip-price').textContent = `¥${minPrice}-${maxPrice}`;
+  
+  // 显示本圈城市
+  const citiesList = document.getElementById('tooltip-cities-list');
+  if (cities && cities.length > 0) {
+    citiesList.textContent = cities.join('、');
+    citiesList.parentElement.style.display = 'block';
+  } else {
+    citiesList.parentElement.style.display = 'none';
+  }
+  
+  // 定位
+  const padding = 15;
+  tooltip.style.left = `${event.clientX + padding}px`;
+  tooltip.style.top = `${event.clientY + padding}px`;
+  tooltip.classList.add('visible');
+}
+
+function hideCircleTooltip() {
+  circleTooltip.classList.remove('visible');
+}
+
+// =============================================
+// ECharts 初始化
+// =============================================
+const chart = echarts.init(document.getElementById('map-chart'), null, { renderer: 'canvas' });
+
+let mapLoaded = false;
+let chinaGeoJson = null; // 存储地图数据
+
+// 加载中国地图 JSON 数据 - 优化版本
+const mapLoading = document.getElementById('map-loading');
+
+// 添加超时控制
+const fetchWithTimeout = (url, timeout = 10000) => {
+  return Promise.race([
+    fetch(url),
+    new Promise((_, reject) => 
+      setTimeout(() => reject(new Error('Map loading timeout')), timeout)
+    )
+  ]);
+};
+
+// =============================================
+// 性能监控与错误处理（提前定义，供其他函数使用）
+// =============================================
+const perfMonitor = {
+  marks: {},
+  mark(name) {
+    this.marks[name] = performance.now();
+  },
+  measure(name, startMark, endMark) {
+    const start = this.marks[startMark];
+    const end = this.marks[endMark] || performance.now();
+    if (start && end) {
+      console.log(`[Performance] ${name}: ${(end - start).toFixed(2)}ms`);
+    }
+  }
+};
+
+// 加载本地地图数据
+async function loadMapWithRetry(retries = 2) {
+  const mapUrl = 'china.json';  // 仅使用本地地图
+  
+  for (let i = 0; i <= retries; i++) {
+    try {
+      perfMonitor.mark('mapLoadStart');
+      const res = await fetchWithTimeout(mapUrl, 15000);
+      
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+      }
+      
+      const chinaJson = await res.json();
+      
+      echarts.registerMap('china', chinaJson);
+      mapLoaded = true;
+      chinaGeoJson = chinaJson;
+      
+      if (mapLoading) mapLoading.classList.add('hidden');
+      
+      perfMonitor.mark('mapLoadEnd');
+      perfMonitor.measure('Map Loading', 'mapLoadStart', 'mapLoadEnd');
+      
+      console.log('本地地图加载成功，省份数量:', chinaJson.features.length);
+      
+      // 构建完整选项
+      const option = buildOption(currentCities);
+      chart.setOption(option, { lazyUpdate: true });
+      
+      return true;
+    } catch (err) {
+      console.warn(`地图加载尝试 ${i + 1}/${retries + 1} 失败:`, err.message);
+      
+      if (i === retries) {
+        console.error('本地地图加载失败，切换到无地图模式');
+        if (mapLoading) mapLoading.classList.add('hidden');
+        buildOptionWithoutMap();
+        return false;
+      }
+      
+      // 等待后重试
+      await new Promise(r => setTimeout(r, 1000 * (i + 1)));
+    }
+  }
+}
+
+// 启动地图加载
+loadMapWithRetry();
+
+let currentCities = [...allCities];
+
+// =============================================
+// 共享辅助函数
+// =============================================
+
+// HTML转义函数（防止XSS）
+function escapeHtml(str) {
+  if (str == null) return '';
+  if (typeof str !== 'string') str = String(str);
+  return str.replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+// 生成城市详情tooltip HTML
+function getCityTooltipHtml(c) {
+  const col = heatColor[c.heat];
+  return `<div style="min-width:180px;padding:4px;">
+    <div style="font-size:16px;font-weight:700;color:#0f172a;margin-bottom:8px;">📍 ${escapeHtml(c.name)}</div>
+    <div style="color:#64748b;font-size:12px;margin-bottom:12px;">${escapeHtml(c.province)}</div>
+    <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+      <span style="color:#64748b;">直线距离</span>
+      <span style="color:#1e293b;font-weight:600;">${escapeHtml(c.distance)} km</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+      <span style="color:#64748b;">高铁时长</span>
+      <span style="color:#3b82f6;font-weight:600;">${escapeHtml(c.trainTime)}</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-bottom:12px;">
+      <span style="color:#64748b;">最低票价</span>
+      <span style="color:#10b981;font-weight:700;font-size:15px;">¥${escapeHtml(c.price)}</span>
+    </div>
+    <div style="text-align:center;">
+      <span style="background:${col}15;color:${col};border-radius:20px;padding:3px 12px;font-size:11px;font-weight:600;">
+        ${escapeHtml(heatLabel[c.heat])}
+      </span>
+    </div>
+  </div>`;
+}
+
+// 处理城市散点数据（通用逻辑）
+// highlightedCities: 需要高亮显示的城市数组，如果提供则其他城市会被淡化
+function processCityData(cities, toXY, labelDistThreshold, highlightedCities = null) {
+  const shownLabels = [];
+  // 如果没有提供高亮列表，所有城市都高亮
+  const highlightSet = highlightedCities ? new Set(highlightedCities.map(c => c.name)) : null;
+  
+  // 如果提供了高亮列表，只处理高亮城市（隐藏非高亮城市）
+  const filteredCities = highlightSet ? cities.filter(c => highlightSet.has(c.name)) : cities;
+  
+  // 使用固定大小，不随缩放变化，让标点自然跟随地图
+  const baseSizes = { superhot: 18, hot: 14, warm: 11, cool: 9 };
+  
+  return filteredCities.map(c => {
+    const coord = toXY(c.coord);
+    const isTooClose = shownLabels.some(other => {
+      const dx = (coord[0] - other[0]) * 94.8;
+      const dy = (coord[1] - other[1]) * 111;
+      return Math.sqrt(dx * dx + dy * dy) < labelDistThreshold;
+    });
+    const showLabel = c.heat === 'superhot' || (c.heat === 'hot' && !isTooClose);
+    if (showLabel) shownLabels.push(coord);
+    
+    // 根据热度获取基础大小（固定大小，不随缩放变化）
+    const baseSize = baseSizes[c.heat] || 12;
+    
+    return {
+      name: c.name,
+      value: coord,
+      city: c,
+      symbolSize: baseSize,  // 固定大小，让ECharts自动处理位置跟随
+      itemStyle: {
+        color: heatColor[c.heat],
+        borderColor: '#fff',
+        borderWidth: c.heat === 'superhot' ? 3 : 2,
+        shadowBlur: c.heat === 'superhot' ? 20 : 8,
+        shadowColor: heatColor[c.heat],
+        opacity: 1  // 所有城市都高亮，不透明度为1
+      },
+      label: { 
+        show: showLabel,  // 非高亮城市已过滤，所以只显示标签
+        formatter: c.name, 
+        color: '#334155', 
+        fontSize: 11, 
+        fontWeight: 500 
+      }
+    };
+  });
+}
+
+// =============================================
+// 带地图版本
+// =============================================
+function buildSeries(cities) {
+  const series = [];
+  const activeRingIndex = activeRingDist ? ringDistances.indexOf(activeRingDist) : -1;
+
+  // 1. 同心圆系列
+  ringDistances.forEach((km, idx) => {
+    const pts = genCirclePoints(SH[0], SH[1], km, 120);
+    const isActive = idx === activeRingIndex;
+    const isDimmed = activeRingDist !== null && !isActive;
+    const color = isActive ? ringHighlightColors[idx] : ringColors[idx];
+    const opacity = isDimmed ? 0.15 : (isActive ? 1.0 : 0.6);
+    const lineWidth = isActive ? 3 : 1.5;
+
+    series.push({
+      name: `ring_${km}`, type: 'scatter', coordinateSystem: 'geo',
+      data: pts.map((p, i) => ({ value: p, ringKm: km, pointIndex: i })),
+      symbolSize: isActive ? 3 : 2,
+      itemStyle: { color, opacity },
+      tooltip: { show: false }, silent: true, z: isActive ? 10 : 2
+    });
+    series.push({
+      name: `ring_line_${km}`, type: 'lines', coordinateSystem: 'geo', polyline: false,
+      data: [{ coords: [...pts, pts[0]] }],
+      lineStyle: { color, width: lineWidth, opacity: isDimmed ? 0.1 : (isActive ? 1.0 : 0.5), type: 'solid' },
+      tooltip: { show: false }, silent: true, z: isActive ? 10 : 2
+    });
+  });
+
+  // 2. 距离圆标签
+  series.push({
+    name: 'ring_labels', type: 'scatter', coordinateSystem: 'geo',
+    data: ringDistances.map((km, idx) => ({
+      value: [SH[0] + km / 94.8, SH[1]],
+      label: { show: true, formatter: `${km}km`, color: ringColors[idx], fontSize: 10, fontWeight: 600, offset: [8, 0] }
+    })),
+    symbolSize: 0, tooltip: { show: false }, silent: true, z: 3
+  });
+
+  // 3. 上海中心点
+  series.push({
+    name: 'Shanghai', type: 'scatter', coordinateSystem: 'geo',
+    data: [{ value: SH, name: '上海' }],
+    symbolSize: 14,
+    itemStyle: { color: '#10b981', borderColor: '#fff', borderWidth: 3, shadowBlur: 15, shadowColor: 'rgba(16, 185, 129, 0.5)' },
+    label: { show: true, formatter: '上海', color: '#10b981', fontSize: 13, fontWeight: 700, offset: [0, -18] },
+    tooltip: { formatter: () => '<div style="color:#10b981;font-weight:700;">📍 上海<br/>出发城市</div>' },
+    z: 10, silent: false
+  });
+
+  // 4. 城市散点 - 传入currentCities作为高亮列表，实现筛选高亮效果
+  const cityData = processCityData(cities, coord => coord, 40, currentCities);
+  cityData.forEach(d => { d.label.offset = [0, -16]; });
+  series.push({
+    name: 'cities', type: 'scatter', coordinateSystem: 'geo', data: cityData,
+    tooltip: { trigger: 'item', formatter: params => getCityTooltipHtml(params.data.city) },
+    z: 5,
+    emphasis: { itemStyle: { borderColor: '#fff', borderWidth: 3, shadowBlur: 25 }, scale: 1.4 }
+  });
+
+  return series;
+}
+
+function buildOption(cities) {
+  // 获取省份着色区域配置
+  const regions = getProvinceRegions();
+  
+  // 根据主题调整颜色
+  const isDark = isDarkMode;
+  const bgColor = isDark ? '#1e293b' : '#ffffff';
+  const tooltipBg = isDark ? 'rgba(30,41,59,0.98)' : 'rgba(255,255,255,0.98)';
+  const tooltipBorder = isDark ? '#334155' : '#e2e8f0';
+  const tooltipText = isDark ? '#e2e8f0' : '#1e293b';
+  const areaColor = isDark ? '#334155' : '#f8fafc';
+  const borderColor = isDark ? '#475569' : '#cbd5e1';
+  const emphasisColor = isDark ? '#f59e0b' : '#ffd54f';
+  const emphasisBorder = isDark ? '#fbbf24' : '#ffc107';
+  
+  return {
+    backgroundColor: bgColor,
+    tooltip: { 
+      trigger:'item', 
+      backgroundColor: tooltipBg, 
+      borderColor: tooltipBorder, 
+      borderWidth:1, 
+      textStyle:{ color: tooltipText, fontSize:12 }, 
+      padding:[12,16], 
+      boxShadow: isDark ? '0 4px 20px rgba(0,0,0,0.3)' : '0 4px 20px rgba(0,0,0,0.08)' 
+    },
+    geo: {
+      map:'china', roam:true, center:[105,34], zoom:1.2,
+      itemStyle: { areaColor: areaColor, borderColor: borderColor, borderWidth:1.5 },
+      emphasis: {
+        itemStyle: { areaColor: emphasisColor, borderColor: emphasisBorder, borderWidth:2 }
+      },
+      label: { show:false },
+      regions: regions
+    },
+    series: buildSeries(cities)
+  };
+}
+
+// =============================================
+// 备选方案（无地图背景，浅色主题）
+// =============================================
+function buildSeriesNoMap(cities) {
+  const series = [];
+  const minLng = 73, maxLng = 135, minLat = 18, maxLat = 54;
+  const coordToXY = coord => [
+    ((coord[0] - minLng) / (maxLng - minLng)) * 100,
+    ((maxLat - coord[1]) / (maxLat - minLat)) * 100
+  ];
+
+  // 1. 同心圆
+  ringDistances.forEach((km, idx) => {
+    const centerXY = coordToXY(SH);
+    const radiusX = (km / 94.8) / (maxLng - minLng) * 100;
+    const radiusY = (km / 111) / (maxLat - minLat) * 100;
+    const pts = [];
+    for (let i = 0; i < 360; i++) {
+      const angle = (2 * Math.PI * i) / 360;
+      pts.push([centerXY[0] + radiusX * Math.cos(angle), centerXY[1] + radiusY * Math.sin(angle)]);
+    }
+    series.push({
+      name: `ring_${km}`, type: 'scatter', coordinateSystem: 'cartesian2d', xAxisIndex: 0, yAxisIndex: 0,
+      data: pts, symbolSize: 3, itemStyle: { color: ringColors[idx], opacity: 0.8 },
+      tooltip: { show: false }, silent: true, z: 2
+    });
+  });
+
+  // 2. 同心圆标签
+  series.push({
+    name: 'ring_labels', type: 'scatter', coordinateSystem: 'cartesian2d', xAxisIndex: 0, yAxisIndex: 0,
+    data: ringDistances.map((km, idx) => {
+      const cx = coordToXY(SH)[0], cy = coordToXY(SH)[1];
+      const r = (km / 94.8) / (maxLng - minLng) * 100;
+      return { value: [cx + r + 2, cy], label: { show: true, formatter: `${km}km`, color: ringColors[idx], fontSize: 10, fontWeight: 600 } };
+    }),
+    symbolSize: 0, tooltip: { show: false }, silent: true, z: 3
+  });
+
+  // 3. 上海中心点
+  series.push({
+    name: 'Shanghai', type: 'scatter', coordinateSystem: 'cartesian2d', xAxisIndex: 0, yAxisIndex: 0,
+    data: [coordToXY(SH)], symbolSize: 14,
+    itemStyle: { color: '#10b981', borderColor: '#fff', borderWidth: 3, shadowBlur: 15, shadowColor: 'rgba(16, 185, 129, 0.5)' },
+    label: { show: true, formatter: '上海', color: '#10b981', fontSize: 13, fontWeight: 700, position: 'bottom', distance: 12 },
+    z: 10
+  });
+
+  // 4. 城市散点（复用processCityData，调整label样式）- 传入currentCities作为高亮列表
+  const cityData = processCityData(cities, coordToXY, 50, currentCities);
+  cityData.forEach(d => { d.label.position = 'top'; d.label.distance = 10; });
+  series.push({
+    name: 'cities', type: 'scatter', coordinateSystem: 'cartesian2d', xAxisIndex: 0, yAxisIndex: 0, data: cityData,
+    tooltip: { trigger: 'item', formatter: params => getCityTooltipHtml(params.data.city) },
+    z: 5,
+    emphasis: { itemStyle: { borderColor: '#fff', borderWidth: 3, shadowBlur: 25 }, scale: 1.4 }
+  });
+
+  return series;
+}
+
+function buildOptionWithoutMap() {
+  const bgColor = isDarkMode ? '#1e293b' : '#ffffff';
+  chart.setOption({
+    backgroundColor: bgColor,
+    grid: {
+      left: '5%',
+      right: '5%',
+      top: '5%',
+      bottom: '5%'
+    },
+    xAxis: {
+      type: 'value',
+      min: 0,
+      max: 100,
+      show: false,
+      axisLine: { show: false },
+      splitLine: { show: false }
+    },
+    yAxis: {
+      type: 'value',
+      min: 0,
+      max: 100,
+      show: false,
+      axisLine: { show: false },
+      splitLine: { show: false }
+    },
+    tooltip: {
+      trigger: 'item',
+      backgroundColor: 'rgba(255,255,255,0.98)',
+      borderColor: '#e2e8f0',
+      borderWidth: 1,
+      textStyle: { color: '#1e293b', fontSize: 12 },
+      padding: [10, 14]
+    },
+    series: buildSeriesNoMap(currentCities)
+  });
+  
+  console.log('使用备选方案：无地图背景');
+}
+
+// =============================================
+// 同心圆悬停交互（仅在有地图时生效）
+// =============================================
+chart.on('mouseover', function(params) {
+  if (params.seriesName && params.seriesName.startsWith('ring_')) {
+    const kmMatch = params.seriesName.match(/ring_(\d+)/);
+    if (!kmMatch) return;
+    const km = parseInt(kmMatch[1]);
+    // 获取本圈城市
+    const kmIndex = ringDistances.indexOf(km);
+    const prev = ringDistances[kmIndex - 1] || 0;
+    const ringCities = allCities.filter(c => {
+      return c.distance >= prev && c.distance <= km;
+    }).map(c => c.name);
+    
+    showCircleTooltip(km, params.event.event, ringCities);
+  }
+});
+
+chart.on('mouseout', function(params) {
+  if (params.seriesName && params.seriesName.startsWith('ring_')) {
+    hideCircleTooltip();
+  }
+});
+
+// =============================================
+// 点击城市和省份
+// =============================================
+chart.on('click', params => {
+  // 调试输出 - 打印所有关键属性以便排查
+  console.log('[Chart Click] 完整参数:', {
+    componentType: params.componentType,
+    seriesType: params.seriesType,
+    seriesName: params.seriesName,
+    name: params.name,
+    data: params.data,
+    dataIndex: params.dataIndex,
+    region: params.region
+  });
+  
+  // 处理城市点击 - 优先检查，因为城市点击更常见
+  // 兼容多种系列名称（cities 或 cities-no-map）
+  if (params.seriesName === 'cities' || params.seriesName === 'cities-no-map') {
+    // 兼容多种数据格式 - 优先使用params.data.city，因为processCityData中数据格式为{ city: c, ... }
+    const c = params.data?.city || params.data;
+    if (c && c.name) {
+      showCityDetail(c);
+      return;
+    }
+  }
+  
+  // 处理省份点击 - 筛选显示该省份的城市
+  // ECharts geo点击时 componentType 为 'geo'，name为省份名称
+  if (params.componentType === 'geo' && params.name) {
+    // ECharts地图返回的是省份全称（如"青海省"），需要转换为简称（如"青海"）
+    const provinceFullName = params.name;
+    const provinceName = provinceFullName.replace(/省$|市$|自治区$|壮族自治区$|回族自治区$|维吾尔自治区$|特别行政区$/, '');
+    // 根据省份名称筛选城市
+    const provinceCities = allCities.filter(c => c.province === provinceName);
+    if (provinceCities.length > 0) {
+      currentCities = provinceCities;
+      // 更新地图显示
+      if (mapLoaded) {
+        const citySeriesData = processCityData(allCities, coord => coord, 40, currentCities);
+        citySeriesData.forEach(d => { d.label.offset = [0, -16]; });
+        chart.setOption({ 
+          geo: { regions: getProvinceRegions() },
+          series: [{
+            name: 'cities',
+            type: 'scatter',
+            coordinateSystem: 'geo',
+            data: citySeriesData,
+            tooltip: {
+              trigger: 'item',
+              formatter: function(p) {
+                const city = p.data?.city;
+                if (!city) return '';
+                return getCityTooltipHtml(city);
+              },
+              backgroundColor: isDarkMode ? 'rgba(30,41,59,0.95)' : 'rgba(255,255,255,0.95)',
+              borderColor: isDarkMode ? '#334155' : '#e2e8f0',
+              textStyle: { color: isDarkMode ? '#f1f5f9' : '#1e293b', fontSize: 12 },
+              padding: [10, 14],
+              extraCssText: 'border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.15);'
+            },
+            emphasis: {
+              scale: 1.3,
+              itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0,0,0,0.3)' },
+              label: { show: true, fontWeight: 'bold' }
+            },
+            z: 10
+          }]
+        }, { lazyUpdate: true });
+      }
+      updateStats();
+      console.log(`[Province Filter] 已筛选省份: ${provinceName}, 城市数: ${provinceCities.length}`);
+    }
+    return;
+  }
+  
+  // 处理空白区域点击 - 显示所有城市
+  // 当点击地图空白区域时，componentType可能是'geo'但没有name，或者是其他值
+  // 关键判断：不是城市点击（无seriesName或seriesName不是cities），也不是省份点击（无name）
+  console.log('[Map Click] 空白区域点击检查:', { 
+    componentType: params.componentType, 
+    name: params.name, 
+    seriesName: params.seriesName,
+    isNotCity: !params.seriesName || (params.seriesName !== 'cities' && params.seriesName !== 'cities-no-map'),
+    isNotProvince: !params.name
+  });
+  
+  // 空白区域点击的条件：不是城市点击，也不是省份点击
+  const isCityClick = params.seriesName === 'cities' || params.seriesName === 'cities-no-map';
+  const isProvinceClick = params.componentType === 'geo' && params.name;
+  
+  if (!isCityClick && !isProvinceClick) {
+    // 如果当前已经是显示全部城市，则不重复操作
+    if (currentCities.length === allCities.length) {
+      console.log('[Map Click] 已显示全部城市，无需重置');
+      return;
+    }
+    
+    console.log('[Map Click] 确认空白区域点击，开始重置');
+    currentCities = [...allCities];
+    if (mapLoaded) {
+      const citySeriesData = processCityData(allCities, coord => coord, 40, currentCities);
+      citySeriesData.forEach(d => { d.label.offset = [0, -16]; });
+      chart.setOption({ 
+        geo: { regions: getProvinceRegions() },
+        series: [{
+          name: 'cities',
+          type: 'scatter',
+          coordinateSystem: 'geo',
+          data: citySeriesData,
+          tooltip: {
+            trigger: 'item',
+            formatter: function(p) {
+              const city = p.data?.city;
+              if (!city) return '';
+              return getCityTooltipHtml(city);
+            },
+            backgroundColor: isDarkMode ? 'rgba(30,41,59,0.95)' : 'rgba(255,255,255,0.95)',
+            borderColor: isDarkMode ? '#334155' : '#e2e8f0',
+            textStyle: { color: isDarkMode ? '#f1f5f9' : '#1e293b', fontSize: 12 },
+            padding: [10, 14],
+            extraCssText: 'border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.15);'
+          },
+          emphasis: {
+            scale: 1.3,
+            itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0,0,0,0.3)' },
+            label: { show: true, fontWeight: 'bold' }
+          },
+          z: 10
+        }]
+      }, { lazyUpdate: true });
+    }
+    updateStats();
+    console.log('[Map Click] 已重置显示全部城市');
+    return;
+  }
+  
+  console.warn('[Chart Click] 未处理的事件:', params);
+});
+
+// =============================================
+// 空白区域点击 - 使用 ZRender 监听
+// =============================================
+chart.getZr().on('click', function(params) {
+  // 如果 params.target 为 null，说明点击的是空白区域（没有命中任何图形元素）
+  if (!params.target) {
+    console.log('[ZRender Click] 空白区域点击 detected');
+    
+    // 如果当前已经是显示全部城市，则不重复操作
+    if (currentCities.length === allCities.length) {
+      console.log('[ZRender Click] 已显示全部城市，无需重置');
+      return;
+    }
+    
+    console.log('[ZRender Click] 重置显示全部城市');
+    resetFilter();
+  }
+});
+
+// =============================================
+// 城市详情面板
+// =============================================
+// 城市数据扩展信息（基于标签生成）
+const cityExtraData = {
+  // 城市简介模板
+  briefs: {
+    '园林': '古典园林之城，江南水乡的精致代表',
+    '西湖': '人间天堂，山水相依的诗意之地',
+    '太湖': '太湖明珠，江南鱼米之乡',
+    '夫子庙': '六朝古都，历史文化名城',
+    '都市': '国际大都市，现代与传统交融',
+    '古镇': '千年古镇，岁月静好',
+    '山水': '山水甲天下，自然风光秀美',
+    '海岛': '海上仙山，碧海蓝天',
+    '温泉': '温泉之城，养生胜地',
+    'default': '一座值得探索的美丽城市'
+  },
+  
+  // 美食推荐（基于省份和标签）
+  foods: {
+    '江苏': ['苏式汤面', '松鼠桂鱼', '蟹黄汤包', '盐水鸭', '糖醋排骨'],
+    '浙江': ['西湖醋鱼', '东坡肉', '龙井虾仁', '叫花鸡', '片儿川'],
+    '上海': ['生煎包', '小笼包', '红烧肉', '葱油拌面', '蟹壳黄'],
+    '安徽': ['臭鳜鱼', '毛豆腐', '黄山烧饼', '胡适一品锅'],
+    '山东': ['糖醋鲤鱼', '九转大肠', '德州扒鸡', '煎饼果子'],
+    '江西': ['三杯鸡', '瓦罐汤', '米粉蒸肉', '白糖糕'],
+    '福建': ['佛跳墙', '沙茶面', '土笋冻', '肉燕'],
+    'default': ['当地特色小吃', '地方名菜', '街头美食', '传统糕点']
+  },
+  
+  // 季节推荐
+  seasons: {
+    'superhot': { best: ['春季', '秋季'], good: ['夏季'], desc: '春秋两季气候宜人，避开暑期人流高峰' },
+    'hot': { best: ['春季', '秋季'], good: ['夏季', '冬季'], desc: '四季皆宜，春秋最佳，夏季可避暑' },
+    'warm': { best: ['春季', '秋季'], good: ['夏季'], desc: '春秋两季最适合游览，体验最佳' },
+    'cool': { best: ['春季', '秋季'], good: ['冬季'], desc: '春秋最佳，冬季可赏雪景，人少景美' }
+  }
+};
+
+// 生成城市简介
+function generateCityBrief(city) {
+  if (!city.tags || city.tags.length === 0) {
+    return cityExtraData.briefs.default;
+  }
+  // 找第一个匹配的标签
+  for (const tag of city.tags) {
+    if (cityExtraData.briefs[tag]) {
+      return cityExtraData.briefs[tag];
+    }
+  }
+  return cityExtraData.briefs.default;
+}
+
+// 生成美食推荐
+function generateFoods(city) {
+  const provinceFoods = cityExtraData.foods[city.province] || cityExtraData.foods.default;
+  // 随机选3个
+  const shuffled = [...provinceFoods].sort(() => 0.5 - Math.random());
+  return shuffled.slice(0, 3);
+}
+
+// 生成行程建议
+function generateItinerary(city, days) {
+  const spots = city.tags || ['市区景点'];
+  const itineraries = {
+    1: [
+      `<div class="itinerary-day"><span class="itinerary-time">上午：</span>抵达${city.name}，游览${spots[0] || '核心景区'}</div>`,
+      `<div class="itinerary-day"><span class="itinerary-time">下午：</span>参观${spots[1] || '当地名胜'}，品尝特色美食</div>`,
+      `<div class="itinerary-day"><span class="itinerary-time">晚上：</span>漫步市区，感受${city.name}夜景，返程</div>`
+    ],
+    2: [
+      `<div class="itinerary-day"><span class="itinerary-time">Day1上午：</span>抵达${city.name}，游览${spots[0] || '核心景区'}</div>`,
+      `<div class="itinerary-day"><span class="itinerary-time">Day1下午：</span>深度游览${spots[1] || '主要景点'}，品尝当地美食</div>`,
+      `<div class="itinerary-day"><span class="itinerary-time">Day2上午：</span>参观${spots[2] || '特色景点'}</div>`,
+      `<div class="itinerary-day"><span class="itinerary-time">Day2下午：</span>自由活动，购买特产，返程</div>`
+    ],
+    3: [
+      `<div class="itinerary-day"><span class="itinerary-time">Day1：</span>抵达${city.name}，游览${spots[0] || '核心景区'}，品尝美食</div>`,
+      `<div class="itinerary-day"><span class="itinerary-time">Day2：</span>全天深度游览${spots[1] || '主要景点'}，体验当地文化</div>`,
+      `<div class="itinerary-day"><span class="itinerary-time">Day3：</span>参观${spots[2] || '周边景点'}，购买特产，返程</div>`
+    ]
+  };
+  return itineraries[days].join('');
+}
+
+// 计算性价比评分
+function calculateCostPerformance(city) {
+  // 基于距离、价格、热度计算性价比
+  const distanceScore = Math.max(0, 100 - city.distance / 10); // 距离越近分越高
+  const priceScore = Math.max(0, 100 - city.price / 2); // 价格越低分越高
+  const heatScore = city.heat === 'superhot' ? 60 : city.heat === 'hot' ? 75 : city.heat === 'warm' ? 85 : 95;
+  return Math.round((distanceScore * 0.3 + priceScore * 0.4 + heatScore * 0.3));
+}
+
+function showCityDetail(c) {
+  document.getElementById('panel-placeholder').style.display = 'none';
+  const content = document.getElementById('panel-content');
+  content.classList.add('active');
+
+  // 基础信息
+  document.getElementById('detail-name').textContent = c.name;
+  document.getElementById('detail-province').textContent = `${c.province} · 从上海 ${c.distance}km`;
+  document.getElementById('detail-brief').textContent = generateCityBrief(c);
+  
+  // 交通信息
+  document.getElementById('detail-dist').textContent = `${c.distance} km`;
+  document.getElementById('detail-time').textContent = c.trainTime;
+  document.getElementById('detail-price').textContent = `¥${c.price}`;
+  document.getElementById('detail-price-high').textContent = `¥${c.priceHigh}`;
+
+  // 热度徽章
+  const heatEl = document.getElementById('detail-heat');
+  heatEl.innerHTML = `<span class="heat-badge heat-${c.heat}">${heatLabel[c.heat]}</span>`;
+
+  // 评分信息
+  const costPerformance = calculateCostPerformance(c);
+  document.getElementById('detail-score-value').textContent = (4 + Math.random() * 0.9).toFixed(1);
+  document.getElementById('detail-cost-performance').textContent = costPerformance;
+  document.getElementById('detail-cost-bar').style.width = `${costPerformance}%`;
+  
+  // 星级显示
+  const stars = c.heat === 'superhot' ? '⭐⭐⭐⭐⭐' : c.heat === 'hot' ? '⭐⭐⭐⭐' : c.heat === 'warm' ? '⭐⭐⭐' : '⭐⭐';
+  document.getElementById('detail-stars').textContent = stars;
+
+  // 最佳旅行时间
+  const seasonData = cityExtraData.seasons[c.heat] || cityExtraData.seasons.warm;
+  const seasonsContainer = document.getElementById('detail-seasons');
+  const allSeasons = ['春季', '夏季', '秋季', '冬季'];
+  seasonsContainer.innerHTML = allSeasons.map(s => {
+    const cls = seasonData.best.includes(s) ? 'best' : seasonData.good.includes(s) ? 'good' : '';
+    return `<span class="season-tag ${cls}">${s}</span>`;
+  }).join('');
+  document.getElementById('detail-season-desc').textContent = seasonData.desc;
+
+  // 必游景点（从标签生成）
+  const spotsContainer = document.getElementById('detail-spots');
+  if (c.tags && c.tags.length > 0) {
+    const icons = ['📸', '🏛️', '🌸', '⛰️', '🌊', '🏯'];
+    spotsContainer.innerHTML = c.tags.slice(0, 4).map((tag, i) => `
+      <div class="spot-item">
+        <span class="spot-icon">${icons[i % icons.length]}</span>
+        <span class="spot-name">${escapeHtml(tag)}</span>
+      </div>
+    `).join('');
+  } else {
+    spotsContainer.innerHTML = '<div class="spot-item"><span class="spot-icon">📍</span><span class="spot-name">探索城市精彩</span></div>';
+  }
+
+  // 美食推荐
+  const foods = generateFoods(c);
+  document.getElementById('detail-foods').innerHTML = foods.map(f => `<span class="food-tag">${f}</span>`).join('');
+
+  // 标签（可点击查看简介）
+  const tagsContainer = document.getElementById('detail-tags');
+  const descBox = document.getElementById('tag-desc-box');
+  
+  if (c.tags && c.tags.length > 0) {
+    tagsContainer.innerHTML = c.tags.map((t, i) => `<span class="tag-item" data-tag="${escapeHtml(t)}" data-idx="${i}">${escapeHtml(t)}</span>`).join('');
+    descBox.classList.remove('show');
+  } else {
+    tagsContainer.innerHTML = '<span class="tag-item">暂无标签</span>';
+    descBox.classList.remove('show');
+  }
+
+  // 行程建议（默认显示1日游）
+  const itineraryContent = document.getElementById('detail-itinerary');
+  itineraryContent.innerHTML = generateItinerary(c, 1);
+  
+  // 绑定行程标签切换事件
+  document.querySelectorAll('.itinerary-tab').forEach(tab => {
+    tab.classList.remove('active');
+    if (tab.dataset.days === '1') tab.classList.add('active');
+    tab.onclick = function() {
+      document.querySelectorAll('.itinerary-tab').forEach(t => t.classList.remove('active'));
+      this.classList.add('active');
+      itineraryContent.innerHTML = generateItinerary(c, parseInt(this.dataset.days));
+    };
+  });
+
+  // 出行贴士
+  const tips = {
+    superhot: `🏃 ${c.name}是超热门目的地！节假日必须提前一周以上购票，强烈建议错峰出行。景区人流量大，建议早起游览。`,
+    hot: `✨ ${c.name}是热门旅游目的地，建议提前3-5天购票。周末人流较大，工作日出行体验更佳。`,
+    warm: `🌿 ${c.name}属于小众目的地，游客相对较少，适合深度体验当地文化。无需提前太久购票。`,
+    cool: `💎 ${c.name}属于冷门目的地，随时出行均可，价格实惠，适合背包旅行和摄影爱好者。`
+  };
+  document.getElementById('detail-tips').innerHTML = tips[c.heat] || '暂无建议';
+
+  // 12306购票链接
+  const bookBtn = document.getElementById('btn-book');
+  bookBtn.href = `https://www.12306.cn/index/`;
+}
+
+// 分享城市功能
+function shareCity() {
+  const cityName = document.getElementById('detail-name').textContent;
+  const text = `我发现了一个不错的旅游目的地：${cityName}，从上海出发很方便！`;
+  
+  if (navigator.share) {
+    navigator.share({
+      title: `${cityName} - 沪游圈推荐`,
+      text: text,
+      url: window.location.href
+    });
+  } else {
+    // 复制到剪贴板
+    navigator.clipboard.writeText(text).then(() => {
+      alert('已复制分享内容到剪贴板！');
+    });
+  }
+}
+
+// =============================================
+// 搜索功能
+// =============================================
+let searchQuery = '';
+
+function initSearch() {
+  const searchInput = document.getElementById('city-search');
+  const suggestions = document.getElementById('search-suggestions');
+  
+  if (!searchInput) return;
+  
+  // 输入事件 - 使用防抖
+  let inputTimer;
+  searchInput.addEventListener('input', (e) => {
+    clearTimeout(inputTimer);
+    inputTimer = setTimeout(() => {
+      const query = e.target.value.trim().toLowerCase();
+      searchQuery = query;
+      
+      if (query.length === 0) {
+        suggestions?.classList.remove('show');
+        applyFilter();
+        return;
+      }
+      
+      // 显示搜索建议
+      showSearchSuggestions(query);
+    }, 150);
+  });
+  
+  // 失去焦点时隐藏建议
+  searchInput.addEventListener('blur', () => {
+    setTimeout(() => suggestions?.classList.remove('show'), 200);
+  });
+  
+  // 获得焦点时如果有内容则显示建议
+  searchInput.addEventListener('focus', () => {
+    if (searchInput.value.trim()) {
+      showSearchSuggestions(searchInput.value.trim().toLowerCase());
+    }
+  });
+  
+  // 键盘导航
+  searchInput.addEventListener('keydown', (e) => {
+    handleSearchKeydown(e);
+  });
+  
+  // 事件委托：搜索建议点击
+  if (suggestions) {
+    suggestions.addEventListener('click', (e) => {
+      const item = e.target.closest('.suggestion-item');
+      if (!item || item.classList.contains('no-result')) return;
+      
+      const cityName = item.dataset.city;
+      if (cityName) {
+        searchInput.value = cityName;
+        searchQuery = cityName.toLowerCase();
+        suggestions.classList.remove('show');
+        applyFilter();
+        highlightCity(cityName);
+      }
+    });
+  }
+}
+
+function showSearchSuggestions(query) {
+  const suggestions = document.getElementById('search-suggestions');
+  if (!suggestions) return;
+  
+  // 搜索匹配的城市
+  const matches = allCities.filter(c => {
+    const q = query.toLowerCase();
+    const nameMatch = c.name.toLowerCase().includes(q);
+    const tagMatch = c.tags && c.tags.some(t => t.toLowerCase().includes(q));
+    const provinceMatch = c.province.toLowerCase().includes(q);
+    return nameMatch || tagMatch || provinceMatch;
+  }).slice(0, 8); // 最多显示8个
+  
+  if (matches.length === 0) {
+    suggestions.innerHTML = '<div class="suggestion-item no-result"><span class="suggestion-name">无匹配结果</span></div>';
+  } else {
+    suggestions.innerHTML = matches.map(c => `
+      <div class="suggestion-item" data-city="${escapeHtml(c.name)}">
+        <span class="suggestion-name">${escapeHtml(c.name)}</span>
+        <span class="suggestion-meta">${escapeHtml(c.province)} · ${escapeHtml(String(c.distance))}km</span>
+      </div>
+    `).join('');
+    // 点击事件使用事件委托，在initSearch中统一绑定
+  }
+  
+  suggestions.classList.add('show');
+}
+
+function handleSearchKeydown(e) {
+  const suggestions = document.getElementById('search-suggestions');
+  const items = suggestions.querySelectorAll('.suggestion-item');
+  let activeIndex = -1;
+  
+  items.forEach((item, idx) => {
+    if (item.classList.contains('active')) activeIndex = idx;
+  });
+  
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    activeIndex = Math.min(activeIndex + 1, items.length - 1);
+    updateActiveSuggestion(items, activeIndex);
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    activeIndex = Math.max(activeIndex - 1, 0);
+    updateActiveSuggestion(items, activeIndex);
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    if (activeIndex >= 0 && items[activeIndex]) {
+      items[activeIndex].click();
+    } else {
+      applyFilter();
+      suggestions.classList.remove('show');
+    }
+  } else if (e.key === 'Escape') {
+    suggestions.classList.remove('show');
+  }
+}
+
+function updateActiveSuggestion(items, activeIndex) {
+  items.forEach((item, idx) => {
+    item.classList.toggle('active', idx === activeIndex);
+    if (idx === activeIndex) {
+      item.style.background = '#eff6ff';
+    } else {
+      item.style.background = '';
+    }
+  });
+}
+
+function highlightCity(cityName) {
+  const city = allCities.find(c => c.name === cityName);
+  if (!city) return;
+  
+  // 显示城市详情
+  showCityDetail(city);
+  
+  // 在地图上高亮（通过 ECharts dispatchAction）
+  chart.dispatchAction({
+    type: 'highlight',
+    seriesName: 'cities',
+    name: cityName
+  });
+  
+  // 3秒后取消高亮
+  setTimeout(() => {
+    chart.dispatchAction({
+      type: 'downplay',
+      seriesName: 'cities',
+      name: cityName
+    });
+  }, 3000);
+}
+
+// =============================================
+// 深色模式
+// =============================================
+let isDarkMode = false;
+
+function initThemeToggle() {
+  const toggle = document.getElementById('theme-toggle');
+  if (!toggle) return;
+  
+  // 检查本地存储
+  const savedTheme = localStorage.getItem('travel-map-theme');
+  if (savedTheme === 'dark') {
+    enableDarkMode();
+  }
+  
+  toggle.addEventListener('click', () => {
+    if (isDarkMode) {
+      disableDarkMode();
+    } else {
+      enableDarkMode();
+    }
+  });
+}
+
+function enableDarkMode() {
+  isDarkMode = true;
+  document.body.classList.add('dark-mode');
+  localStorage.setItem('travel-map-theme', 'dark');
+  
+  const icon = document.querySelector('.theme-icon');
+  if (icon) icon.textContent = '☀️';
+  
+  // 更新 ECharts 主题
+  updateChartTheme();
+}
+
+function disableDarkMode() {
+  isDarkMode = false;
+  document.body.classList.remove('dark-mode');
+  localStorage.setItem('travel-map-theme', 'light');
+  
+  const icon = document.querySelector('.theme-icon');
+  if (icon) icon.textContent = '🌙';
+  
+  // 更新 ECharts 主题
+  updateChartTheme();
+}
+
+function updateChartTheme() {
+  if (!mapLoaded) return;
+  
+  const option = buildOption(currentCities);
+  chart.setOption(option, true);
+}
+
+// =============================================
+// 筛选功能
+// =============================================
+let filterDist = 2000;  // 默认最大值表示不限
+let filterPrice = 1000; // 默认最大值表示不限
+let filterHeat = '';
+
+function initFilterButtons() {
+  // 使用事件委托绑定热度筛选按钮
+  const heatFilters = document.getElementById('heat-filters');
+  if (heatFilters) {
+    heatFilters.addEventListener('click', (e) => {
+      const btn = e.target.closest('.filter-btn');
+      if (!btn) return;
+      
+      heatFilters.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      filterHeat = btn.dataset.val || '';
+      applyFilter();
+    });
+  }
+  
+  // 使用事件委托绑定标签点击（详情面板）
+  const tagsContainer = document.getElementById('detail-tags');
+  const descBox = document.getElementById('tag-desc-box');
+  const descLabel = document.getElementById('tag-desc-label');
+  const descText = document.getElementById('tag-desc-text');
+  
+  if (tagsContainer && descBox) {
+    tagsContainer.addEventListener('click', (e) => {
+      const tagEl = e.target.closest('.tag-item');
+      if (!tagEl) return;
+      
+      const tagName = tagEl.dataset.tag;
+      if (!tagName) return;
+      
+      // 切换 active 状态
+      tagsContainer.querySelectorAll('.tag-item').forEach(s => s.classList.remove('active'));
+      tagEl.classList.add('active');
+      
+      // 显示简介
+      const desc = TAG_DESC[tagName];
+      descLabel.textContent = tagName;
+      descText.textContent = desc || '暂无简介，敬请期待。';
+      descBox.classList.add('show');
+    });
+  }
+}
+
+// 距离圈点击筛选
+let activeRingDist = null;
+
+function filterByRing(dist) {
+  // 如果点击的是当前激活的圈，则取消筛选
+  if (activeRingDist === dist) {
+    activeRingDist = null;
+    filterDist = 2000; // 恢复全部
+  } else {
+    activeRingDist = dist;
+    filterDist = dist;
+  }
+
+  // 更新距离圈UI
+  updateRingUI();
+
+  // 更新地图上的距离圈高亮
+  updateDistanceRingHighlight();
+
+  // 应用筛选
+  applyFilter();
+}
+
+// 更新距离圈UI状态
+function updateRingUI() {
+  document.querySelectorAll('.dist-ring-item').forEach(item => {
+    const itemDist = parseInt(item.dataset.dist);
+    item.classList.toggle('active', itemDist === activeRingDist);
+  });
+}
+
+// 更新地图上的距离圈高亮
+function updateDistanceRingHighlight() {
+  if (!mapLoaded) return;
+
+  // 重新构建系列以应用高亮效果
+  const option = buildOption(currentCities);
+  chart.setOption(option, true);
+}
+
+// 更新各圈城市数量
+function updateRingBadges() {
+  const rings = [100, 300, 500, 800, 1200, 2000];
+  rings.forEach(dist => {
+    const badge = document.getElementById(`ring-badge-${dist}`);
+    if (badge) {
+      const count = allCities.filter(c => {
+        if (dist === 2000) return c.distance > 1200;
+        return c.distance <= dist;
+      }).length;
+      badge.textContent = count;
+    }
+  });
+}
+
+// 应用筛选 - 优化版本
+function applyFilter() {
+  // 使用 requestIdleCallback 或 setTimeout 将筛选计算推迟到空闲时
+  const doFilter = () => {
+    currentCities = allCities.filter(c => {
+      // 搜索筛选
+      if (searchQuery) {
+        const sq = searchQuery.toLowerCase();
+        const nameMatch = c.name.toLowerCase().includes(sq);
+        const tagMatch = c.tags && c.tags.some(t => t.toLowerCase().includes(sq));
+        const provinceMatch = c.province.toLowerCase().includes(sq);
+        if (!nameMatch && !tagMatch && !provinceMatch) return false;
+      }
+      // 距离筛选 (滑块最大值表示不限)
+      if (filterDist < 2000 && c.distance > filterDist) return false;
+      // 票价筛选 (滑块最大值表示不限)
+      if (filterPrice < 1000 && c.price > filterPrice) return false;
+      // 热度筛选
+      if (filterHeat && c.heat !== filterHeat) return false;
+      return true;
+    });
+
+    // 防抖更新：避免短时间内多次 setOption
+    clearTimeout(applyFilter._timer);
+    applyFilter._timer = setTimeout(() => {
+      if (mapLoaded) {
+        // 只构建并更新城市系列数据，其他系列保持不变，避免事件监听器丢失
+        const citySeriesData = processCityData(allCities, coord => coord, 40, currentCities);
+        citySeriesData.forEach(d => { d.label.offset = [0, -16]; });
+        
+        chart.setOption({ 
+          geo: { regions: getProvinceRegions() },
+          series: [{
+            name: 'cities',
+            type: 'scatter',
+            coordinateSystem: 'geo',
+            data: citySeriesData,
+            tooltip: { trigger: 'item', formatter: params => getCityTooltipHtml(params.data.city) },
+            z: 5,
+            emphasis: { itemStyle: { borderColor: '#fff', borderWidth: 3, shadowBlur: 25 }, scale: 1.4 }
+          }]
+        }, { lazyUpdate: true });
+      } else {
+        // 无地图模式也使用相同逻辑
+        const minLng = 73, maxLng = 135, minLat = 18, maxLat = 54;
+        const coordToXY = coord => [
+          ((coord[0] - minLng) / (maxLng - minLng)) * 100,
+          ((maxLat - coord[1]) / (maxLat - minLat)) * 100
+        ];
+        const citySeriesData = processCityData(allCities, coordToXY, 50, currentCities);
+        citySeriesData.forEach(d => { d.label.position = 'top'; d.label.distance = 10; });
+        
+        chart.setOption({ 
+          series: [{
+            name: 'cities',
+            type: 'scatter',
+            coordinateSystem: 'cartesian2d',
+            xAxisIndex: 0,
+            yAxisIndex: 0,
+            data: citySeriesData,
+            tooltip: { trigger: 'item', formatter: params => getCityTooltipHtml(params.data.city) },
+            z: 5,
+            emphasis: { itemStyle: { borderColor: '#fff', borderWidth: 3, shadowBlur: 25 }, scale: 1.4 }
+          }]
+        }, { lazyUpdate: true });
+      }
+      updateStats();
+      // filter-summary已删除，无需更新
+    }, 80); // 增加防抖时间，减少更新频率
+  };
+
+  // 如果浏览器支持 requestIdleCallback，使用它优化性能
+  if (typeof requestIdleCallback !== 'undefined') {
+    requestIdleCallback(doFilter, { timeout: 100 });
+  } else {
+    doFilter();
+  }
+}
+
+
+
+function resetFilter() {
+  console.log('[Reset Filter] 开始重置所有筛选条件');
+  // 重置距离圈
+  activeRingDist = null;
+  filterDist = 2000;
+  updateRingUI();
+  updateDistanceRingHighlight();
+
+  // 重置热度按钮
+  document.querySelectorAll('#heat-filters .filter-btn').forEach(btn => {
+    btn.classList.remove('active');
+    if (btn.dataset.val === '') {
+      btn.classList.add('active');
+    }
+  });
+
+  // 重置搜索
+  const searchInput = document.getElementById('city-search');
+  if (searchInput) searchInput.value = '';
+  searchQuery = '';
+  const suggestions = document.getElementById('search-suggestions');
+  if (suggestions) suggestions.classList.remove('show');
+
+  filterDist = 2000;
+  filterPrice = 1000;
+  filterHeat = '';
+
+  currentCities = [...allCities];
+  if (mapLoaded) {
+    // 只更新城市系列数据，避免使用replaceMerge导致系列重建和事件丢失
+    const citySeriesData = processCityData(allCities, coord => coord, 40, currentCities);
+    citySeriesData.forEach(d => { d.label.offset = [0, -16]; });
+    chart.setOption({ 
+      geo: { regions: getProvinceRegions() },
+      series: [{
+        name: 'cities',
+        type: 'scatter',
+        coordinateSystem: 'geo',
+        data: citySeriesData,
+        tooltip: {
+          trigger: 'item',
+          formatter: function(p) {
+            const city = p.data?.city;
+            if (!city) return '';
+            return getCityTooltipHtml(city);
+          },
+          backgroundColor: isDarkMode ? 'rgba(30,41,59,0.95)' : 'rgba(255,255,255,0.95)',
+          borderColor: isDarkMode ? '#334155' : '#e2e8f0',
+          textStyle: { color: isDarkMode ? '#f1f5f9' : '#1e293b', fontSize: 12 },
+          padding: [10, 14],
+          extraCssText: 'border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.15);'
+        },
+        emphasis: {
+          scale: 1.3,
+          itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0,0,0,0.3)' },
+          label: { show: true, fontWeight: 'bold' }
+        },
+        z: 10
+      }]
+    }, { lazyUpdate: true });
+  } else {
+    // 无地图模式
+    const minLng = 73, maxLng = 135, minLat = 18, maxLat = 54;
+    const coordToXY = coord => [
+      ((coord[0] - minLng) / (maxLng - minLng)) * 100,
+      ((maxLat - coord[1]) / (maxLat - minLat)) * 100
+    ];
+    const citySeriesData = processCityData(allCities, coordToXY, 50, currentCities);
+    citySeriesData.forEach(d => { d.label.position = 'top'; d.label.distance = 10; });
+    chart.setOption({
+      series: [{
+        name: 'cities',
+        type: 'scatter',
+        coordinateSystem: 'cartesian2d',
+        xAxisIndex: 0,
+        yAxisIndex: 0,
+        data: citySeriesData,
+        tooltip: { trigger: 'item', formatter: params => getCityTooltipHtml(params.data.city) },
+        z: 5,
+        emphasis: { itemStyle: { borderColor: '#fff', borderWidth: 3, shadowBlur: 25 }, scale: 1.4 }
+      }]
+    }, { lazyUpdate: true });
+  }
+  updateStats();
+  // filter-summary已删除，无需更新
+  console.log('[Reset Filter] 重置完成，当前城市数量:', currentCities.length);
+
+  // 隐藏详情面板
+  const placeholder = document.getElementById('panel-placeholder');
+  const panelContent = document.getElementById('panel-content');
+  if (placeholder) placeholder.style.display = '';
+  if (panelContent) panelContent.classList.remove('active');
+}
+
+// =============================================
+// 统计条更新
+// =============================================
+function updateStats() {
+  const visibleCount = currentCities.length;
+  document.getElementById('stat-visible').textContent = visibleCount;
+
+  if (visibleCount === 0) {
+    document.getElementById('stat-min-price').textContent = '—';
+    document.getElementById('stat-min-time').textContent = '—';
+    return;
+  }
+
+  const minPriceCity = currentCities.reduce((min, c) => c.price < min.price ? c : min, currentCities[0]);
+  const minTimeCity = currentCities.reduce((min, c) => c.trainTimeMin < min.trainTimeMin ? c : min, currentCities[0]);
+
+  document.getElementById('stat-min-price').textContent = `¥${minPriceCity.price}`;
+  document.getElementById('stat-min-time').textContent = minTimeCity.trainTime;
+}
+
+// =============================================
+// 快捷键支持
+// =============================================
+function initKeyboardShortcuts() {
+  document.addEventListener('keydown', (e) => {
+    // 忽略输入框中的按键
+    if (e.target.tagName === 'INPUT') {
+      if (e.key === 'Escape') {
+        e.target.blur();
+        document.getElementById('search-suggestions')?.classList.remove('show');
+      }
+      return;
+    }
+    
+    switch(e.key.toLowerCase()) {
+      case '/':
+        e.preventDefault();
+        document.getElementById('city-search')?.focus();
+        break;
+      case 'escape':
+        // 关闭详情面板
+        document.getElementById('panel-placeholder').style.display = '';
+        document.getElementById('panel-content').classList.remove('active');
+        break;
+      case 'r':
+        if (!e.ctrlKey && !e.metaKey) {
+          resetFilter();
+        }
+        break;
+      case 't':
+        if (!e.ctrlKey && !e.metaKey) {
+          document.getElementById('theme-toggle')?.click();
+        }
+        break;
+    }
+  });
+}
+
+// =============================================
+// 性能优化：防抖函数
+// =============================================
+function debounce(func, wait) {
+  let timeout;
+  return function executedFunction(...args) {
+    const later = () => {
+      clearTimeout(timeout);
+      func(...args);
+    };
+    clearTimeout(timeout);
+    timeout = setTimeout(later, wait);
+  };
+}
+
+// =============================================
+// 性能优化：节流函数
+// =============================================
+function throttle(func, limit) {
+  let inThrottle;
+  return function(...args) {
+    if (!inThrottle) {
+      func.apply(this, args);
+      inThrottle = true;
+      setTimeout(() => inThrottle = false, limit);
+    }
+  };
+}
+
+// 全局错误处理
+window.addEventListener('error', (e) => {
+  console.error('[Global Error]', e.message, e.filename, e.lineno);
+  // 可以在这里添加错误上报逻辑
+});
+
+window.addEventListener('unhandledrejection', (e) => {
+  console.error('[Unhandled Promise Rejection]', e.reason);
+});
+
+// =============================================
+// 初始化 - 带错误处理
+// =============================================
+try {
+  perfMonitor.mark('initStart');
+  
+  initFilterButtons();
+  initSearch();
+  initThemeToggle();
+  initKeyboardShortcuts();
+  updateStats();
+  updateRingBadges();
+  
+  perfMonitor.mark('initEnd');
+  perfMonitor.measure('Initialization', 'initStart', 'initEnd');
+} catch (error) {
+  console.error('[Init Error]', error);
+}
+
+// 响应式（使用节流优化）
+window.addEventListener('resize', throttle(() => chart.resize(), 100));
+
+// 页面可见性变化时暂停/恢复渲染
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    // 页面不可见时降低更新频率
+    chart.setOption({ animation: false });
+  } else {
+    chart.setOption({ animation: true });
+  }
+});
+</script>
+</body>
+</html>
